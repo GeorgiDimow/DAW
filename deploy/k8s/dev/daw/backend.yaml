@@ -1,0 +1,94 @@
+# Needs a Secret "daw-secrets" with "postgres-password" and "jwt-secret" (make secrets).
+# The password is URL-safe (hex), so it can go straight into the connection string.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: daw-backend
+  labels:
+    app.kubernetes.io/name: daw
+    app.kubernetes.io/instance: daw
+    app.kubernetes.io/component: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: daw
+      app.kubernetes.io/instance: daw
+      app.kubernetes.io/component: backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: daw
+        app.kubernetes.io/instance: daw
+        app.kubernetes.io/component: backend
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: backend
+          image: ghcr.io/georgidimow/daw-backend:c53190fd1179c6ac7d024d87c354ada18f5847fc
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: daw-secrets
+                  key: postgres-password
+            - name: DATABASE_URL
+              value: postgresql+psycopg://daw:$(POSTGRES_PASSWORD)@postgres:5432/daw
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: daw-secrets
+                  key: jwt-secret
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              # Password checks use 64 MiB each and the app runs at most 4 at once.
+              memory: 512Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: daw-backend
+  labels:
+    app.kubernetes.io/name: daw
+    app.kubernetes.io/instance: daw
+    app.kubernetes.io/component: backend
+spec:
+  selector:
+    app.kubernetes.io/name: daw
+    app.kubernetes.io/instance: daw
+    app.kubernetes.io/component: backend
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

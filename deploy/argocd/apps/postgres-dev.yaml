@@ -9,9 +9,7 @@ spec:
   source:
     repoURL: https://github.com/GeorgiDimow/DAW.git
     targetRevision: main
-    path: deploy/helm/postgres
-    helm:
-      releaseName: postgres
+    path: deploy/k8s/dev/postgres
   destination:
     server: https://kubernetes.default.svc
     namespace: daw-dev

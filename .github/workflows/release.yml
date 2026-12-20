@@ -5,7 +5,7 @@ name: Release
 on:
   push:
     branches: [main]
-    # Chart and settings changes need no new images; Argo CD applies them from main itself.
+    # Manifest changes need no new images; Argo CD applies them from main itself.
     paths-ignore: [deploy/**]
 
 permissions:

@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: daw
+  labels:
+    app.kubernetes.io/name: daw
+    app.kubernetes.io/instance: daw
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: daw-dev.localhost
+      http:
+        paths:
+          # One origin for both, so the browser needs no CORS.
+          - path: /auth
+            pathType: Prefix
+            backend:
+              service:
+                name: daw-backend
+                port:
+                  name: http
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: daw-frontend
+                port:
+                  name: http

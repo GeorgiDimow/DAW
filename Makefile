@@ -2,10 +2,8 @@
 # so it can never act on whatever cluster kubectl happens to point at.
 PROFILE := daw
 KUBECTL := kubectl --context $(PROFILE)
-HELM := helm --kube-context $(PROFILE)
-TRAEFIK_VERSION := 43.2.0
 KUBERNETES_VERSION := v1.37.0
-ARGOCD_CHART_VERSION := 10.20.9
+ARGOCD_VERSION := v3.6.6
 
 # Checks Kubernetes YAML against the API schemas: built-in kinds for our cluster version,
 # Argo CD kinds from a community catalog. Image and catalog are pinned.
@@ -17,14 +15,13 @@ KUBECONFORM := docker run --rm -i -v "$(CURDIR)":/repo:ro -w /repo \
 ENV ?= dev
 NAMESPACE := daw-$(ENV)
 
-.PHONY: cluster-up secrets argocd-up argocd-ui deploy open cluster-stop helm-lint validate
+.PHONY: cluster-up secrets argocd-up argocd-ui deploy open cluster-stop validate
 
 cluster-up:
 	minikube start --profile $(PROFILE) --cpus 4 --memory 6g \
 		--kubernetes-version $(KUBERNETES_VERSION)
-	$(HELM) upgrade --install traefik traefik --repo https://traefik.github.io/charts \
-		--version $(TRAEFIK_VERSION) --namespace traefik --create-namespace \
-		--set service.spec.type=ClusterIP --wait
+	$(KUBECTL) apply -f deploy/cluster/traefik.yaml
+	$(KUBECTL) -n traefik rollout status deployment/traefik --timeout=120s
 
 # Creates the namespace and random passwords once. An existing Secret is never replaced,
 # because Postgres only reads the password when its volume is first created.
@@ -39,9 +36,14 @@ secrets:
 # Installs Argo CD, which then deploys what main says. The root app needs
 # deploy/argocd to be on main already.
 argocd-up:
-	$(HELM) upgrade --install argocd argo-cd --repo https://argoproj.github.io/argo-helm \
-		--version $(ARGOCD_CHART_VERSION) --namespace argocd --create-namespace \
-		--values deploy/argocd/values.yaml --wait
+	$(KUBECTL) create namespace argocd --dry-run=client -o yaml | $(KUBECTL) apply -f -
+	$(KUBECTL) apply --server-side --force-conflicts -n argocd \
+		-f https://raw.githubusercontent.com/argoproj/argo-cd/$(ARGOCD_VERSION)/manifests/install.yaml
+	$(KUBECTL) apply -f deploy/argocd/argocd-cm.yaml
+	$(KUBECTL) -n argocd scale --replicas=0 deployment/argocd-dex-server \
+		deployment/argocd-notifications-controller deployment/argocd-applicationset-controller
+	$(KUBECTL) -n argocd rollout restart deployment/argocd-repo-server statefulset/argocd-application-controller
+	$(KUBECTL) -n argocd rollout status deployment/argocd-server --timeout=300s
 	$(MAKE) secrets ENV=dev
 	$(MAKE) secrets ENV=prod
 	$(KUBECTL) apply -f deploy/argocd/root.yaml
@@ -52,13 +54,17 @@ argocd-ui:
 	@echo "password: $$($(KUBECTL) -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d)"
 	$(KUBECTL) -n argocd port-forward service/argocd-server 8443:443
 
-# For a cluster without Argo CD, for example to try a chart change before merging it.
+# For a cluster without Argo CD, for example to try a manifest change before merging it.
 deploy: secrets
 	@if $(KUBECTL) -n argocd get applications.argoproj.io daw-$(ENV) >/dev/null 2>&1; then \
 		echo "Argo CD manages $(NAMESPACE) and would undo this. Change it through Git."; exit 1; fi
-	$(HELM) upgrade --install postgres deploy/helm/postgres --namespace $(NAMESPACE) --wait
-	$(HELM) upgrade --install daw deploy/helm/daw --namespace $(NAMESPACE) \
-		--values deploy/envs/$(ENV)/values.yaml --wait
+	$(KUBECTL) -n $(NAMESPACE) apply -f deploy/k8s/$(ENV)/postgres
+	$(KUBECTL) -n $(NAMESPACE) rollout status statefulset/postgres --timeout=300s
+	$(KUBECTL) -n $(NAMESPACE) delete job daw-migrate --ignore-not-found
+	$(KUBECTL) -n $(NAMESPACE) apply -f deploy/k8s/$(ENV)/daw/migration-job.yaml
+	$(KUBECTL) -n $(NAMESPACE) wait --for=condition=complete job/daw-migrate --timeout=300s
+	$(KUBECTL) -n $(NAMESPACE) apply -f deploy/k8s/$(ENV)/daw
+	$(KUBECTL) -n $(NAMESPACE) rollout status deployment/daw-backend deployment/daw-frontend --timeout=300s
 
 # Keeps running; stop it with Ctrl+C.
 open:
@@ -69,16 +75,5 @@ open:
 cluster-stop:
 	minikube stop --profile $(PROFILE)
 
-helm-lint:
-	helm lint --strict deploy/helm/postgres
-	helm lint --strict deploy/helm/daw --values deploy/envs/dev/values.yaml
-	helm lint --strict deploy/helm/daw --values deploy/envs/prod/values.yaml
-
-# pipefail, so a chart that fails to render fails the target even though its output is piped.
-validate: SHELL := bash
-validate: .SHELLFLAGS := -o pipefail -ec
 validate:
-	helm template postgres deploy/helm/postgres | $(KUBECONFORM) -
-	helm template daw deploy/helm/daw --values deploy/envs/dev/values.yaml | $(KUBECONFORM) -
-	helm template daw deploy/helm/daw --values deploy/envs/prod/values.yaml | $(KUBECONFORM) -
-	$(KUBECONFORM) deploy/argocd/root.yaml deploy/argocd/apps
+	$(KUBECONFORM) deploy/k8s deploy/cluster deploy/argocd
