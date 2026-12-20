@@ -18,7 +18,7 @@ add `-v` to delete the database too.
 
 ## Run on minikube
 
-Needs minikube, kubectl and helm.
+Needs minikube and kubectl.
 
 ```sh
 make cluster-up   # creates the "daw" cluster and installs Traefik
@@ -42,11 +42,17 @@ To change what runs, change `deploy/` through a pull request. Manual edits to de
 `make argocd-ui` prints the admin password and opens the UI at https://localhost:8443.
 To deploy prod, sync `postgres-prod` and then `daw-prod` there.
 
-Without Argo CD, `make deploy` (add `ENV=prod` for prod) installs the charts from your
-working copy instead.
+Without Argo CD, `make deploy` (add `ENV=prod` for prod) applies the manifests from your
+working copy instead: Postgres first, then the migration job, then the app.
 
-`deploy/helm/` has two charts: `postgres`, and `daw` (backend, frontend, migration job and
-ingress). Settings for each environment, including the image tag, are in `deploy/envs/`.
+The manifests are plain Kubernetes YAML, with no templating:
+
+- `deploy/k8s/dev/` and `deploy/k8s/prod/` each hold a full copy, in `postgres/` and `daw/`
+  (backend, frontend, ingress and the migration job). They differ only in the image tag, the
+  host name and the replica count, so an edit to one usually belongs in both.
+- `deploy/cluster/traefik.yaml` is the ingress controller, installed by `make cluster-up`.
+- `deploy/argocd/` holds the Argo CD apps and its settings. Argo CD itself is installed from
+  its pinned upstream manifest (`ARGOCD_VERSION` in the `Makefile`).
 
 Passwords are generated into the `daw-secrets` Secret when an environment is first set up and
 are not in Git. Postgres only reads its password when the database volume is created, so if
@@ -57,18 +63,22 @@ you delete the Secret, delete that volume too.
 Each merge to `main` reruns CI and then publishes both images, tagged with the commit hash:
 `ghcr.io/georgidimow/daw-backend` and `ghcr.io/georgidimow/daw-frontend`.
 
-The release then commits that hash to `deploy/envs/dev/values.yaml`, and Argo CD rolls it out
+The release then commits that hash to the image lines in `deploy/k8s/dev/daw/`, and Argo CD rolls it out
 to dev. Pull `main` before starting a new branch, to get that commit. Merges that only change
 `deploy/` make no release, because Argo CD applies them directly. Prod is still promoted by
-changing its tag in a pull request.
+changing its tag in a pull request, which is the same edit on `deploy/k8s/prod/daw/`:
+
+```sh
+sed -i -E 's#(/daw-(backend|frontend)):[0-9a-f]{40}#\1:<commit hash>#' deploy/k8s/prod/daw/*.yaml
+```
 
 ## Deployment checks
 
-CI lints both charts and validates everything they render, plus the Argo CD files, against the
-Kubernetes and Argo CD schemas. To run the same checks (needs helm and Docker):
+CI validates everything in `deploy/` against the Kubernetes and Argo CD schemas. To run the
+same check (needs Docker):
 
 ```sh
-make helm-lint validate
+make validate
 ```
 
 ## Frontend checks

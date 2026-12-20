@@ -1,4 +1,4 @@
-# Follows main automatically. The migration hook in the chart runs before each rollout.
+# Follows main automatically. The migration hook (a PreSync Job) runs before each rollout.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -9,11 +9,7 @@ spec:
   source:
     repoURL: https://github.com/GeorgiDimow/DAW.git
     targetRevision: main
-    path: deploy/helm/daw
-    helm:
-      releaseName: daw
-      valueFiles:
-        - ../../envs/dev/values.yaml
+    path: deploy/k8s/dev/daw
   destination:
     server: https://kubernetes.default.svc
     namespace: daw-dev

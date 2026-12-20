@@ -1,0 +1,15 @@
+# Argo CD settings, trimmed to what this project uses (make argocd-up applies this over the
+# upstream install). Dex, notifications and the ApplicationSet controller are scaled to 0
+# there, because none of them is used locally.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-cm
+    app.kubernetes.io/part-of: argocd
+data:
+  # How often to check Git. A webhook cannot reach a local cluster.
+  timeout.reconciliation: 60s
+  timeout.reconciliation.jitter: 0s

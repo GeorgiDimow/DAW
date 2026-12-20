@@ -3,7 +3,8 @@
 # Usage: update-dev-tag.sh <commit hash of the release>
 set -euo pipefail
 
-file=deploy/envs/dev/values.yaml
+dir=deploy/k8s/dev/daw
+file=$dir/backend.yaml
 
 main() {
   local release=$1 current attempt
@@ -11,7 +12,7 @@ main() {
     git fetch --quiet origin main
     git checkout --quiet --detach origin/main
 
-    current=$(sed -n 's/^  tag: //p' "$file")
+    current=$(sed -n -E 's#^ *image: .*/daw-backend:([0-9a-f]{40})$#\1#p' "$file")
     if [ -z "$current" ]; then
       echo "No image tag found in $file." >&2
       return 1
@@ -26,8 +27,8 @@ main() {
       return 0
     fi
 
-    sed -i "s/^  tag: .*/  tag: $release/" "$file"
-    git commit --quiet --message "Deploy release ${release:0:7} to dev" -- "$file"
+    sed -i -E "s#(/daw-(backend|frontend)):[0-9a-f]{40}#\1:$release#" "$dir"/*.yaml
+    git commit --quiet --message "Deploy release ${release:0:7} to dev" -- "$dir"
     if git push --quiet origin HEAD:main; then
       echo "Committed release $release to dev."
       return 0

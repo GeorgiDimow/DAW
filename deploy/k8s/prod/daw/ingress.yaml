@@ -1,14 +1,14 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ .Release.Name }}
+  name: daw
   labels:
     app.kubernetes.io/name: daw
-    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/instance: daw
 spec:
-  ingressClassName: {{ .Values.ingress.className }}
+  ingressClassName: traefik
   rules:
-    - host: {{ .Values.ingress.host }}
+    - host: daw.localhost
       http:
         paths:
           # One origin for both, so the browser needs no CORS.
@@ -16,13 +16,13 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: {{ .Release.Name }}-backend
+                name: daw-backend
                 port:
                   name: http
           - path: /
             pathType: Prefix
             backend:
               service:
-                name: {{ .Release.Name }}-frontend
+                name: daw-frontend
                 port:
                   name: http

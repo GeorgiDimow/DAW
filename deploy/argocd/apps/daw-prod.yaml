@@ -9,11 +9,7 @@ spec:
   source:
     repoURL: https://github.com/GeorgiDimow/DAW.git
     targetRevision: main
-    path: deploy/helm/daw
-    helm:
-      releaseName: daw
-      valueFiles:
-        - ../../envs/prod/values.yaml
+    path: deploy/k8s/prod/daw
   destination:
     server: https://kubernetes.default.svc
     namespace: daw-prod
