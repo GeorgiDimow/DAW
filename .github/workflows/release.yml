@@ -5,8 +5,9 @@ name: Release
 on:
   push:
     branches: [main]
-    # Manifest changes need no new images; Argo CD applies them from main itself.
-    paths-ignore: [deploy/**]
+    # Manifest and documentation changes need no new images; Argo CD applies manifests from
+    # main itself.
+    paths-ignore: [deploy/**, docs/**, "**.md"]
 
 permissions:
   contents: read
