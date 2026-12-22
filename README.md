@@ -63,14 +63,26 @@ you delete the Secret, delete that volume too.
 Each merge to `main` reruns CI and then publishes both images, tagged with the commit hash:
 `ghcr.io/georgidimow/daw-backend` and `ghcr.io/georgidimow/daw-frontend`.
 
-The release then commits that hash to the image lines in `deploy/k8s/dev/daw/`, and Argo CD rolls it out
-to dev. Pull `main` before starting a new branch, to get that commit. Merges that only change
-`deploy/` make no release, because Argo CD applies them directly. Prod is still promoted by
-changing its tag in a pull request, which is the same edit on `deploy/k8s/prod/daw/`:
+The release then opens a pull request that changes the image lines in `deploy/k8s/dev/daw/` to
+that hash. `main` is protected and the release has no way around it, so the pull request goes
+through the same checks as any change and merges itself when `CI result` passes. Argo CD then
+rolls it out to dev. Pull `main` before starting a new branch, to get that commit. Merges that
+only change `deploy/` make no release, because Argo CD applies them directly. Prod is still
+promoted by changing its tag in a pull request, which is the same edit on
+`deploy/k8s/prod/daw/`:
 
 ```sh
 sed -i -E 's#(/daw-(backend|frontend)):[0-9a-f]{40}#\1:<commit hash>#' deploy/k8s/prod/daw/*.yaml
 ```
+
+Set up once: the release's pull request is opened by a GitHub App, because pull requests made
+with the workflow's own token start no CI, so their required checks would never run. Create an
+App with read and write access to Contents and Pull requests, and install it on this
+repository only. Create an environment named `release` in the repository settings, with
+deployment branches limited to `main`, so only runs on `main` can read what is in it. Store the
+App's client ID there as the variable `RELEASE_APP_CLIENT_ID` and a generated private key as
+the secret `RELEASE_APP_PRIVATE_KEY`. Turn on "Allow auto-merge" in the repository settings,
+and keep the App off every bypass list.
 
 ## Deployment checks
 

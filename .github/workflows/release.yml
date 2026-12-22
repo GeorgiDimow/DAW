@@ -1,5 +1,5 @@
 # On every merge to main: run CI on the merged commit, publish the images it scanned,
-# then point dev at them.
+# then open a pull request that points dev at them.
 name: Release
 
 on:
@@ -56,21 +56,35 @@ jobs:
           docker push "$target"
           echo "Published \`$target\`" >> "$GITHUB_STEP_SUMMARY"
 
-  # Commits the new tag for Argo CD to deploy, once both images exist. This is the only job
-  # that can write to the repository. A push made with GITHUB_TOKEN starts no workflows,
-  # so it cannot set off another release.
+  # Opens a pull request with the new tag for Argo CD to deploy, once both images exist. main
+  # is protected, so this goes through the same checks as any other change and merges itself
+  # when they pass. The pull request is made with a GitHub App token, because pull requests
+  # made with GITHUB_TOKEN start no workflows, and their required checks would never run.
+  # The App has no bypass rights and cannot push to main. The merge only touches deploy/, so
+  # it does not set off another release. GITHUB_TOKEN stays read-only.
+  # The App's key lives in the "release" environment, which only runs on main can use. A
+  # workflow on any other branch, including a pull request's, cannot read it.
   update-dev:
     name: Update dev
     needs: publish
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
+    environment: release
     steps:
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          # Only what the script needs: push its branch, and open and merge its pull request.
+          permission-contents: write
+          permission-pull-requests: write
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # the script compares release history
-      - name: Commit the new tag
+          token: ${{ steps.app.outputs.token }}
+      - name: Open the pull request
         env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           GIT_AUTHOR_NAME: github-actions[bot]
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
