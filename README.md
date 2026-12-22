@@ -89,4 +89,5 @@ No local Node needed:
 docker compose run --rm --build --no-deps frontend sh -c "npm run lint && npm run format:check && npm test && npm run build"
 ```
 
-See [backend/README.md](backend/README.md) for the API and its tests.
+See [docs/delivery.md](docs/delivery.md) for how a change is checked and delivered, and
+[backend/README.md](backend/README.md) for the API and its tests.
