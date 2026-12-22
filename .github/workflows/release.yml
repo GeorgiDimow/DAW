@@ -53,7 +53,17 @@ jobs:
           # Registry paths must be lowercase, and account names need not be.
           target="$REGISTRY/${GITHUB_REPOSITORY_OWNER,,}/daw-$COMPONENT:$GITHUB_SHA"
           docker tag "daw-$COMPONENT:$GITHUB_SHA" "$target"
-          docker push "$target"
+          # The registry sometimes rejects a layer with "unknown blob" and accepts the same push
+          # a moment later. Layers it already has are skipped, so trying again is cheap and safe.
+          for attempt in 1 2 3; do
+            docker push "$target" && break
+            if [ "$attempt" = 3 ]; then
+              echo "::error::Pushing $target failed $attempt times."
+              exit 1
+            fi
+            echo "Push failed. Trying again in $((attempt * 15)) seconds."
+            sleep $((attempt * 15))
+          done
           echo "Published \`$target\`" >> "$GITHUB_STEP_SUMMARY"
 
   # Opens a pull request with the new tag for Argo CD to deploy, once both images exist. main
