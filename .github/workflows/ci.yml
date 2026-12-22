@@ -16,8 +16,36 @@ concurrency:
 
 # Actions are pinned to commit hashes because tags can be moved to point at other code.
 jobs:
+  # A pull request that only changes documentation has nothing to build, test or scan, so it
+  # skips those jobs. This is the same set of files release.yml ignores. Anything else, and
+  # every run that is not a pull request (a release), runs all of them.
+  changes:
+    name: Changes
+    runs-on: ubuntu-24.04
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2 # the merge commit and its parents
+      - id: diff
+        run: |
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # Listed first, so a failing git stops the step instead of looking like no code.
+            # --no-renames lists both ends of a move, so code moved into docs/ still counts.
+            files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            if ! grep -qvE '^docs/|\.md$' <<< "$files"; then
+              code=false
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   backend-lint:
     name: Backend lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -34,6 +62,8 @@ jobs:
 
   backend-test:
     name: Backend test (Postgres)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -73,6 +103,8 @@ jobs:
 
   frontend-lint:
     name: Frontend lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -91,6 +123,8 @@ jobs:
 
   frontend-test:
     name: Frontend test
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -114,7 +148,36 @@ jobs:
 
   manifest-validation:
     name: Manifest validation
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: make validate
+
+  # The one check branch protection requires. Jobs skipped for a documentation-only pull
+  # request count as passing here, but a failed or cancelled one does not. The called image
+  # workflows create no checks of their own when skipped, so requiring those by name would
+  # leave a documentation-only pull request waiting forever. "changes" is listed too: if it
+  # fails, everything after it is skipped, and that must not look like a pass.
+  ci-result:
+    name: CI result
+    if: ${{ always() }}
+    needs:
+      - changes
+      - backend-lint
+      - backend-test
+      - backend-image
+      - frontend-lint
+      - frontend-test
+      - frontend-image
+      - manifest-validation
+    runs-on: ubuntu-24.04
+    env:
+      RESULTS: ${{ join(needs.*.result, ' ') }}
+    steps:
+      - run: |
+          echo "Job results: $RESULTS"
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "*) exit 1 ;;
+          esac
