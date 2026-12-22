@@ -62,10 +62,13 @@ jobs:
   # made with GITHUB_TOKEN start no workflows, and their required checks would never run.
   # The App has no bypass rights and cannot push to main. The merge only touches deploy/, so
   # it does not set off another release. GITHUB_TOKEN stays read-only.
+  # The App's key lives in the "release" environment, which only runs on main can use. A
+  # workflow on any other branch, including a pull request's, cannot read it.
   update-dev:
     name: Update dev
     needs: publish
     runs-on: ubuntu-24.04
+    environment: release
     steps:
       - id: app
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0

@@ -78,9 +78,11 @@ sed -i -E 's#(/daw-(backend|frontend)):[0-9a-f]{40}#\1:<commit hash>#' deploy/k8
 Set up once: the release's pull request is opened by a GitHub App, because pull requests made
 with the workflow's own token start no CI, so their required checks would never run. Create an
 App with read and write access to Contents and Pull requests, and install it on this
-repository only. Store its client ID as the variable `RELEASE_APP_CLIENT_ID` and a generated
-private key as the secret `RELEASE_APP_PRIVATE_KEY`. Turn on "Allow auto-merge" in the
-repository settings, and keep the App off every bypass list.
+repository only. Create an environment named `release` in the repository settings, with
+deployment branches limited to `main`, so only runs on `main` can read what is in it. Store the
+App's client ID there as the variable `RELEASE_APP_CLIENT_ID` and a generated private key as
+the secret `RELEASE_APP_PRIVATE_KEY`. Turn on "Allow auto-merge" in the repository settings,
+and keep the App off every bypass list.
 
 ## Deployment checks
 
