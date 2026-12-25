@@ -15,7 +15,8 @@ KUBECONFORM := docker run --rm -i -v "$(CURDIR)":/repo:ro -w /repo \
 ENV ?= dev
 NAMESPACE := daw-$(ENV)
 
-.PHONY: cluster-up ingress-azure secrets argocd-up argocd-ui deploy open cluster-stop validate
+.PHONY: cluster-up ingress-azure secrets argocd-up argocd-ui deploy open backup restore-check \
+	cluster-stop validate
 
 cluster-up:
 	minikube start --profile $(PROFILE) --cpus 4 --memory 6g \
@@ -77,6 +78,31 @@ deploy: secrets
 open:
 	@echo "dev:  http://daw-dev.localhost:8080"
 	$(KUBECTL) -n traefik port-forward service/traefik 8080:80
+
+# Dumps one environment's database into backups/. The dump goes to a .part file and is renamed
+# only once pg_restore can read it, so a failed run never leaves a file that looks like a backup.
+backup:
+	@mkdir -p backups
+	@set -e; out=backups/daw-$(ENV)-$$(date -u +%Y%m%d-%H%M%S).dump; \
+		trap 'rm -f "$$out.part"' EXIT; \
+		$(KUBECTL) -n $(NAMESPACE) exec postgres-0 -c postgres -- \
+			pg_dump -U daw -d daw -Fc > "$$out.part"; \
+		test -s "$$out.part"; \
+		$(KUBECTL) -n $(NAMESPACE) exec -i postgres-0 -c postgres -- \
+			pg_restore --list < "$$out.part" > /dev/null; \
+		mv "$$out.part" "$$out"; \
+		echo "$$out ($$(du -h "$$out" | cut -f1))"
+
+# Restores a dump into a throwaway database in dev's Postgres, counts its users and drops it
+# again. It never touches prod, or dev's own daw database.
+restore-check:
+	@test -s "$(FILE)" || { echo "Name a dump: make restore-check FILE=backups/<file>.dump"; exit 1; }
+	@set -e; db=restore_check_$$(date +%s); \
+		pg="$(KUBECTL) -n daw-dev exec -i postgres-0 -c postgres --"; \
+		trap '$$pg psql -U daw -d postgres -qc "DROP DATABASE IF EXISTS $$db" < /dev/null' EXIT; \
+		$$pg psql -U daw -d postgres -qc "CREATE DATABASE $$db" < /dev/null; \
+		$$pg pg_restore -U daw -d $$db --no-owner --exit-on-error < "$(FILE)"; \
+		echo "$(FILE): $$($$pg psql -U daw -d $$db -tAc 'SELECT count(*) FROM users' < /dev/null) users, restored into $$db and dropped"
 
 cluster-stop:
 	minikube stop --profile $(PROFILE)

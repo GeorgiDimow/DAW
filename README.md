@@ -2,6 +2,8 @@
 
 A browser DAW, built as a DevOps portfolio project. So far it has user accounts.
 
+Live at https://daw.georgidimow.com.
+
 ## Run locally
 
 Needs Docker.
@@ -105,5 +107,5 @@ docker compose run --rm --build --no-deps frontend sh -c "npm run lint && npm ru
 ```
 
 See [docs/delivery.md](docs/delivery.md) for how a change is checked and delivered,
-[docs/production.md](docs/production.md) for the planned production environment, and
+[docs/production.md](docs/production.md) and [docs/runbook.md](docs/runbook.md) for production, and
 [backend/README.md](backend/README.md) for the API and its tests.

@@ -1,9 +1,7 @@
 # Production
 
-> **Planned. Not deployed yet.** This page describes the target design. Each part becomes true as
-> its pull request merges.
-
-How prod runs on the internet at `daw.georgidimow.com`, and why it is built this way.
+How prod runs on the internet at https://daw.georgidimow.com, and why it is built this way. For
+the commands to operate it, see the [runbook](runbook.md).
 
 ## Overview
 
@@ -129,15 +127,26 @@ gets one only when a person decides it is ready.
 ## Data and limits
 
 Postgres stores its data on the VM's disk. A reboot keeps it: k3s, Argo CD and the apps start
-again by themselves. Deallocating the VM keeps it too, and stops the compute charges. But
+again by themselves, and the site answers again within about a minute. Deallocating the VM keeps it too, and stops the compute charges. But
 destroying the infrastructure with Terraform deletes the disk, and the database with it. Prod is
-therefore backed up with `pg_dump`, and a restore into a temporary database is tested regularly,
-because an untested backup is not a backup.
+therefore backed up with `pg_dump` to the operator's machine, and each backup can be restored into a
+throwaway database in dev's Postgres to prove it works, because an untested backup is not a
+backup. Backups are taken by hand, not on a schedule.
 
 This is one VM, so it has no high availability. If the VM or its datacenter goes down, prod is down
 until it comes back. That is an accepted trade-off for a portfolio project on a student
 subscription, not a design meant to scale.
 
-## To be decided during implementation
+## Size and cost
 
-- The region, the VM size and its monthly price, within what the student subscription allows.
+| | |
+| --- | --- |
+| Region | Austria East (`austriaeast`), one of the few the student subscription allows |
+| VM | `Standard_B2als_v2`: 2 vCPU, 4 GB, x86, burstable |
+| Disk | 30 GB Standard SSD |
+| Memory in use | about 54% with Argo CD, dev and prod running |
+| Cost | about $38 a month pay-as-you-go: VM $31.54, static IP $3.65, disk $2.40 |
+
+The VM size was chosen for memory: sizes with 1 GB cannot run Argo CD and two environments, and
+the ARM sizes cannot run the images, which are built for x86. Deallocating the VM stops the VM
+charge, but the IP and the disk are still billed.
