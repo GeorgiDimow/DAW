@@ -31,7 +31,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: migrate
-          image: ghcr.io/georgidimow/daw-backend:fecf38cc3f825ad56f22b4194b0aa4311e416e4e
+          image: ghcr.io/georgidimow/daw-backend:f47714cd95b8421dbd53223cbea2d48e1c8e63c5
           command: [alembic, upgrade, head]
           securityContext:
             allowPrivilegeEscalation: false
