@@ -50,7 +50,8 @@ The manifests are plain Kubernetes YAML, with no templating:
 - `deploy/k8s/dev/` and `deploy/k8s/prod/` each hold a full copy, in `postgres/` and `daw/`
   (backend, frontend, ingress and the migration job). They differ only in the image tag, the
   host name and the replica count, so an edit to one usually belongs in both.
-- `deploy/cluster/traefik.yaml` is the ingress controller, installed by `make cluster-up`.
+- `deploy/cluster/traefik.yaml` is the ingress controller, installed by `make cluster-up`. Its
+  Service differs per cluster, so it is in `deploy/cluster/minikube/` and `deploy/cluster/azure/`.
 - `deploy/argocd/` holds the Argo CD apps and its settings. Argo CD itself is installed from
   its pinned upstream manifest (`ARGOCD_VERSION` in the `Makefile`).
 

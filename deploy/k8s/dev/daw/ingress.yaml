@@ -5,6 +5,9 @@ metadata:
   labels:
     app.kubernetes.io/name: daw
     app.kubernetes.io/instance: daw
+  annotations:
+    # Only the in-cluster port 80, so dev is never served on the public 443 on Azure.
+    traefik.ingress.kubernetes.io/router.entrypoints: web
 spec:
   ingressClassName: traefik
   rules:

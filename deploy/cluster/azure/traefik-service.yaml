@@ -1,0 +1,21 @@
+# k3s's built-in load balancer binds these ports on the VM itself. The network security group
+# lets only Cloudflare reach 443 and nobody reach 80, which make open still uses through a
+# port-forward.
+apiVersion: v1
+kind: Service
+metadata:
+  name: traefik
+  namespace: traefik
+  labels:
+    app.kubernetes.io/name: traefik
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: traefik
+  ports:
+    - name: web
+      port: 80
+      targetPort: web
+    - name: websecure
+      port: 443
+      targetPort: websecure

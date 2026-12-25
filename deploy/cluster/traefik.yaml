@@ -1,4 +1,5 @@
-# The ingress controller, as plain manifests (make cluster-up). Version v3.8.1, pinned by digest.
+# The ingress controller, as plain manifests (make cluster-up, make ingress-azure). Its Service
+# differs per cluster, so it lives in minikube/ and azure/. Version v3.8.1, pinned by digest.
 # Only the Kubernetes Ingress provider is on; no CRDs, dashboard or metrics.
 apiVersion: v1
 kind: Namespace
@@ -80,6 +81,8 @@ spec:
           image: docker.io/traefik:v3.8.1@sha256:e7db1d52872c35deece0a5094549bd49ff8f63f940b88b92b9fc6a48a80c729a
           args:
             - --entryPoints.web.address=:8000/tcp
+            - --entryPoints.websecure.address=:8443/tcp
+            - --entryPoints.websecure.http.tls=true
             - --entryPoints.traefik.address=:8080/tcp
             - --ping=true # the health check on the traefik entry point
             - --providers.kubernetesingress=true
@@ -93,6 +96,8 @@ spec:
           ports:
             - name: web
               containerPort: 8000
+            - name: websecure
+              containerPort: 8443
             - name: traefik
               containerPort: 8080
           readinessProbe:
@@ -119,23 +124,6 @@ spec:
       volumes:
         - name: tmp
           emptyDir: {}
----
-# ClusterIP, reached from the browser through make open (a port-forward).
-apiVersion: v1
-kind: Service
-metadata:
-  name: traefik
-  namespace: traefik
-  labels:
-    app.kubernetes.io/name: traefik
-spec:
-  type: ClusterIP
-  selector:
-    app.kubernetes.io/name: traefik
-  ports:
-    - name: web
-      port: 80
-      targetPort: web
 ---
 apiVersion: networking.k8s.io/v1
 kind: IngressClass
