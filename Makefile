@@ -76,7 +76,6 @@ deploy: secrets
 # Keeps running; stop it with Ctrl+C.
 open:
 	@echo "dev:  http://daw-dev.localhost:8080"
-	@echo "prod: http://daw.localhost:8080"
 	$(KUBECTL) -n traefik port-forward service/traefik 8080:80
 
 cluster-stop:

@@ -76,9 +76,11 @@ The Kubernetes API and the Argo CD UI are never public. kubectl talks to the API
 tunnel, and the kubectl context for Azure has its own name, `daw-azure`, so a command for minikube
 cannot reach prod by accident.
 
-Dev's ingress is pinned to Traefik's `web` entrypoint (port 80 inside the cluster). Even if
-someone added a public DNS record for it, dev would never be served on 443. Dev is opened through
-a port-forward, the same way as on minikube.
+Each environment is pinned to one Traefik entrypoint. Dev's ingress uses `web` (port 80 inside the
+cluster), so even if someone added a public DNS record for it, dev would never be served on 443.
+Dev is opened through a port-forward, the same way as on minikube. Prod's ingress uses
+`websecure` only, so it is served over HTTPS and nowhere else. On minikube, which has no port
+443, prod is therefore not reachable from the browser.
 
 ## One Traefik, two Services
 
@@ -139,4 +141,3 @@ subscription, not a design meant to scale.
 ## To be decided during implementation
 
 - The region, the VM size and its monthly price, within what the student subscription allows.
-- Whether to pin prod's ingress to the `websecure` entrypoint only, mirroring dev's pin to `web`.
