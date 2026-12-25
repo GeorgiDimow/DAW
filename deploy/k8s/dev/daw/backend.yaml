@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: backend
-          image: ghcr.io/georgidimow/daw-backend:f47714cd95b8421dbd53223cbea2d48e1c8e63c5
+          image: ghcr.io/georgidimow/daw-backend:c25be388712848ed1a87962a0ed98f771e30cf2d
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
