@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: frontend
-          image: ghcr.io/georgidimow/daw-frontend:c25be388712848ed1a87962a0ed98f771e30cf2d
+          image: ghcr.io/georgidimow/daw-frontend:8ed5fb6ad42c222812ce05fa529e463f500f659f
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
