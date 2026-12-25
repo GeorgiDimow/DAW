@@ -1,0 +1,6 @@
+#cloud-config
+package_update: true
+runcmd:
+  - curl -sfL https://get.k3s.io -o /root/install-k3s.sh
+  # Traefik comes from deploy/cluster instead, the same one minikube runs.
+  - INSTALL_K3S_VERSION='v1.37.4+k3s1' INSTALL_K3S_EXEC='server --disable traefik' sh /root/install-k3s.sh

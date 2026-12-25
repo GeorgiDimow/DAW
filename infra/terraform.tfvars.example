@@ -1,0 +1,5 @@
+# Copy to terraform.tfvars, which stays out of Git.
+location            = "austriaeast"
+vm_size             = "Standard_B2als_v2"
+ssh_public_key_path = "~/.ssh/daw_azure.pub"
+ssh_allowed_cidr    = "203.0.113.7/32" # your current public IP
