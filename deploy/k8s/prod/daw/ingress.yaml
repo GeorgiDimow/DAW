@@ -5,10 +5,17 @@ metadata:
   labels:
     app.kubernetes.io/name: daw
     app.kubernetes.io/instance: daw
+  annotations:
+    # Only HTTPS. Cloudflare redirects HTTP itself, and the VM's port 80 is closed.
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
 spec:
   ingressClassName: traefik
+  tls:
+    # The Cloudflare Origin CA certificate, created by hand and never stored in Git.
+    - hosts: [daw.georgidimow.com]
+      secretName: daw-tls
   rules:
-    - host: daw.localhost
+    - host: daw.georgidimow.com
       http:
         paths:
           # One origin for both, so the browser needs no CORS.
