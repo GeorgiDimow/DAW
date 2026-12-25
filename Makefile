@@ -1,5 +1,5 @@
-# Local Kubernetes on minikube. Every command names the "daw" cluster explicitly,
-# so it can never act on whatever cluster kubectl happens to point at.
+# Local Kubernetes on minikube, and prod on Azure with PROFILE=daw-azure. Every command names
+# the cluster explicitly, so it can never act on whatever cluster kubectl happens to point at.
 PROFILE := daw
 KUBECTL := kubectl --context $(PROFILE)
 KUBERNETES_VERSION := v1.37.0
@@ -15,12 +15,19 @@ KUBECONFORM := docker run --rm -i -v "$(CURDIR)":/repo:ro -w /repo \
 ENV ?= dev
 NAMESPACE := daw-$(ENV)
 
-.PHONY: cluster-up secrets argocd-up argocd-ui deploy open cluster-stop validate
+.PHONY: cluster-up ingress-azure secrets argocd-up argocd-ui deploy open cluster-stop validate
 
 cluster-up:
 	minikube start --profile $(PROFILE) --cpus 4 --memory 6g \
 		--kubernetes-version $(KUBERNETES_VERSION)
-	$(KUBECTL) apply -f deploy/cluster/traefik.yaml
+	$(KUBECTL) apply -f deploy/cluster/traefik.yaml -f deploy/cluster/minikube/traefik-service.yaml
+	$(KUBECTL) -n traefik rollout status deployment/traefik --timeout=120s
+
+# The same Traefik on the Azure VM, with a Service that takes the host's ports 80 and 443.
+ingress-azure:
+	@if [ "$(PROFILE)" != daw-azure ]; then \
+		echo "ingress-azure is only for the Azure cluster: add PROFILE=daw-azure"; exit 1; fi
+	$(KUBECTL) apply -f deploy/cluster/traefik.yaml -f deploy/cluster/azure/traefik-service.yaml
 	$(KUBECTL) -n traefik rollout status deployment/traefik --timeout=120s
 
 # Creates the namespace and random passwords once. An existing Secret is never replaced,
