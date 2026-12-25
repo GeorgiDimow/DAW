@@ -7,3 +7,9 @@ __pycache__/
 node_modules/
 dist/
 *.db
+infra/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+infra/terraform.tfvars
+backups/
