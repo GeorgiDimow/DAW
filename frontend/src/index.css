@@ -75,3 +75,151 @@ button.secondary {
   margin: 0;
   color: light-dark(#b91c1c, #fca5a5);
 }
+
+.workspace {
+  width: min(60rem, calc(100vw - 2rem));
+  padding: 1rem 0;
+}
+
+.workspace header,
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.workspace header {
+  margin-bottom: 1.5rem;
+}
+
+.workspace h1 {
+  margin: 0;
+}
+
+.workspace header .secondary {
+  margin: 0 0 0 auto;
+}
+
+.transport .secondary {
+  margin: 0;
+}
+
+.studio {
+  display: grid;
+  /* Lets the grid scroll inside the page instead of widening it. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.tempo {
+  flex-direction: row;
+  align-items: center;
+}
+
+.tempo input {
+  width: 4.5rem;
+}
+
+.tracks {
+  display: grid;
+  gap: 0.75rem;
+  overflow-x: auto;
+  /* Dragging draws steps and must not select the text beside them. */
+  user-select: none;
+  /* Room for the focus outlines, which scrolling would cut off. */
+  padding: 0.25rem;
+}
+
+.track {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.track-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.track-name {
+  width: 3.5rem;
+}
+
+.track-controls input {
+  width: 6rem;
+  padding: 0;
+}
+
+.play {
+  /* The same width for Play and Pause, so nothing moves. */
+  width: 5rem;
+}
+
+.volume {
+  width: 3.5rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mute {
+  padding: 0.25rem 0.5rem;
+  background: transparent;
+  color: inherit;
+  border-color: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.mute[aria-pressed='true'] {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: white;
+}
+
+.steps {
+  display: flex;
+  flex: 1;
+  gap: 0.25rem;
+}
+
+.step {
+  flex: 1;
+  min-width: 1.75rem;
+  height: 2.75rem;
+  padding: 0;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border-color: color-mix(in srgb, currentColor 25%, transparent);
+  color: inherit;
+}
+
+/* A gap after every beat, so the four beats of the bar can be seen. */
+.step:nth-child(4n):not(:last-child) {
+  margin-right: 0.5rem;
+}
+
+.step[aria-pressed='true'] {
+  background: #4f46e5;
+  border-color: #4f46e5;
+}
+
+.step[data-current='true'] {
+  outline: 2px solid light-dark(#d97706, #fbbf24);
+  outline-offset: 1px;
+}
+
+/* On a phone the controls go above the steps and stay in view while the steps scroll. */
+@media (max-width: 45rem) {
+  .track {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    width: max-content;
+  }
+
+  .track-controls {
+    position: sticky;
+    left: 0;
+    align-self: flex-start;
+  }
+}
