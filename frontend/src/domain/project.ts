@@ -65,10 +65,10 @@ export function toggleStep(project: Project, trackId: string, step: number): Pro
   }))
 }
 
-/** Returns the same project if the step is on already, so drawing over it changes nothing. */
-export function turnOnStep(project: Project, trackId: string, step: number): Project {
-  const on = project.tracks.find((track) => track.id === trackId)?.steps[step]
-  return on === false ? toggleStep(project, trackId, step) : project
+/** Returns the same project if nothing changes, as when drawing over a step twice. */
+export function setStep(project: Project, trackId: string, step: number, on: boolean): Project {
+  const current = project.tracks.find((track) => track.id === trackId)?.steps[step]
+  return current === !on ? toggleStep(project, trackId, step) : project
 }
 
 export function setTempo(project: Project, tempo: number): Project {

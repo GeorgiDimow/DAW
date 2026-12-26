@@ -125,6 +125,8 @@ button.secondary {
   display: grid;
   gap: 0.75rem;
   overflow-x: auto;
+  /* Dragging draws steps and must not select the text beside them. */
+  user-select: none;
   /* Room for the focus outlines, which scrolling would cut off. */
   padding: 0.25rem;
 }

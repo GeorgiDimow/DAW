@@ -40,7 +40,13 @@ function layOutSteps() {
     )
 }
 const at = (step: number, row = 0) => ({ clientX: step * 10, clientY: row * 10 })
-const RIGHT = { button: 2, buttons: 2 }
+const LEFT = { pointerType: 'mouse', button: 0, buttons: 1 }
+const RIGHT = { pointerType: 'mouse', button: 2, buttons: 2 }
+/** The steps of a track that are on, counted from 1. */
+const stepsOn = (track: string) =>
+  Array.from({ length: 16 }, (_, i) => i + 1).filter(
+    (step) => pressed(`${track} step ${step}`) === 'true',
+  )
 
 afterEach(() => {
   vi.useRealTimers()
@@ -172,31 +178,75 @@ describe('Studio', () => {
     expect(engine.pause).not.toHaveBeenCalled()
   })
 
-  it('turns on every step the right button passes, across tracks', () => {
+  it('turns on every step the left button passes, across tracks', () => {
     layOutSteps()
     renderStudio()
-    // One fast movement along the kick, then down to the snare.
-    fireEvent.pointerDown(button('Kick step 1'), { ...RIGHT, ...at(1) })
-    fireEvent.pointerMove(window, { ...RIGHT, ...at(6) })
-    fireEvent.pointerMove(window, { ...RIGHT, ...at(6, 1) })
-    fireEvent.pointerUp(window, { button: 2, ...at(6, 1) })
-    fireEvent.pointerMove(window, at(8, 1))
+    // One fast movement along the kick, starting on a step that is on, then down to the snare.
+    fireEvent.pointerDown(button('Kick step 1'), { ...LEFT, ...at(1) })
+    fireEvent.pointerMove(window, { ...LEFT, ...at(6) })
+    fireEvent.pointerMove(window, { ...LEFT, ...at(6, 1) })
+    fireEvent.pointerUp(window, { ...LEFT, buttons: 0, ...at(6, 1) })
+    fireEvent.pointerMove(window, { pointerType: 'mouse', ...at(8, 1) })
 
-    for (const step of [1, 2, 3, 4, 5, 6]) expect(pressed(`Kick step ${step}`)).toBe('true')
-    expect(pressed('Kick step 7')).toBe('false')
-    expect(pressed('Snare step 6')).toBe('true')
-    expect(pressed('Snare step 8')).toBe('false')
+    expect(stepsOn('Kick')).toEqual([1, 2, 3, 4, 5, 6, 9, 13])
+    expect(stepsOn('Snare')).toEqual([5, 6, 13])
+  })
+
+  it('turns off every step the right button passes', () => {
+    layOutSteps()
+    renderStudio()
+    fireEvent.pointerDown(button('Kick step 1'), { ...RIGHT, ...at(1) })
+    expect(stepsOn('Kick')).toEqual([5, 9, 13])
+    fireEvent.pointerMove(window, { ...RIGHT, ...at(10) })
+    expect(stepsOn('Kick')).toEqual([13])
+  })
+
+  it('switches a step once for a click, also when the mouse moves a little', () => {
+    layOutSteps()
+    renderStudio()
+    for (const expected of [
+      [1, 2, 5, 9, 13],
+      [1, 5, 9, 13],
+    ]) {
+      fireEvent.pointerDown(button('Kick step 2'), { ...LEFT, ...at(2) })
+      fireEvent.pointerMove(window, { ...LEFT, clientX: 22, clientY: 1 })
+      fireEvent.pointerUp(window, { ...LEFT, buttons: 0 })
+      fireEvent.click(button('Kick step 2'), { detail: 1 })
+      expect(stepsOn('Kick')).toEqual(expected)
+    }
+  })
+
+  it('keeps the first step on when a drag ends where it began', () => {
+    layOutSteps()
+    renderStudio()
+    fireEvent.pointerDown(button('Kick step 2'), { ...LEFT, ...at(2) })
+    fireEvent.pointerMove(window, { ...LEFT, ...at(3) })
+    fireEvent.pointerMove(window, { ...LEFT, ...at(2) })
+    fireEvent.pointerUp(window, { ...LEFT, buttons: 0 })
+    fireEvent.click(button('Kick step 2'), { detail: 1 })
+    expect(stepsOn('Kick')).toEqual([1, 2, 3, 5, 9, 13])
+
+    // Enter still works right after a drag.
+    fireEvent.click(button('Kick step 2'), { detail: 0 })
+    expect(stepsOn('Kick')).toEqual([1, 3, 5, 9, 13])
+  })
+
+  it('does not draw with a finger, which scrolls the grid', () => {
+    layOutSteps()
+    renderStudio()
+    fireEvent.pointerDown(button('Kick step 2'), { ...LEFT, pointerType: 'touch', ...at(2) })
+    fireEvent.pointerMove(window, { ...LEFT, pointerType: 'touch', ...at(4) })
+    expect(stepsOn('Kick')).toEqual([1, 5, 9, 13])
   })
 
   it('stops drawing when the button came up outside the window', () => {
     layOutSteps()
     renderStudio()
-    fireEvent.pointerDown(button('Kick step 2'), { ...RIGHT, ...at(2) })
-    fireEvent.pointerMove(window, { buttons: 0, ...at(3) })
-    fireEvent.pointerMove(window, { ...RIGHT, ...at(4) })
-    expect(pressed('Kick step 2')).toBe('true')
-    expect(pressed('Kick step 3')).toBe('false')
-    expect(pressed('Kick step 4')).toBe('false')
+    fireEvent.pointerDown(button('Kick step 2'), { ...LEFT, ...at(2) })
+    fireEvent.pointerMove(window, { ...LEFT, ...at(3) })
+    fireEvent.pointerMove(window, { ...LEFT, buttons: 0, ...at(4) })
+    fireEvent.pointerMove(window, { ...LEFT, ...at(6) })
+    expect(stepsOn('Kick')).toEqual([1, 2, 3, 5, 9, 13])
   })
 
   it('keeps the menu closed over the steps and after drawing, but not elsewhere', () => {

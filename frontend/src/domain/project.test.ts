@@ -4,13 +4,13 @@ import {
   clearSteps,
   createProject,
   type Project,
+  setStep,
   setTempo,
   setVolume,
   stepSeconds,
   STEPS_PER_BAR,
   toggleMute,
   toggleStep,
-  turnOnStep,
 } from './project'
 
 const kickOf = (project: Project) => project.tracks.find((track) => track.id === 'kick')!
@@ -45,10 +45,12 @@ describe('project', () => {
     expect(setTempo(createProject(), tempo).tempo).toBe(expected)
   })
 
-  it('turns a step on, and leaves one that is on already', () => {
-    const project = createProject()
-    expect(turnOnStep(project, 'kick', 1)).toEqual(toggleStep(project, 'kick', 1))
-    expect(turnOnStep(project, 'kick', 0)).toBe(project)
+  it('sets a step on or off, and leaves one that is so already', () => {
+    const project = createProject() // step 0 of the kick is on, step 1 is off
+    expect(setStep(project, 'kick', 1, true)).toEqual(toggleStep(project, 'kick', 1))
+    expect(setStep(project, 'kick', 0, false)).toEqual(toggleStep(project, 'kick', 0))
+    expect(setStep(project, 'kick', 0, true)).toBe(project)
+    expect(setStep(project, 'kick', 1, false)).toBe(project)
   })
 
   it.each([
@@ -76,7 +78,7 @@ describe('project', () => {
   it('never changes the project it was given', () => {
     const project = createProject()
     toggleStep(project, 'kick', 0)
-    turnOnStep(project, 'kick', 1)
+    setStep(project, 'kick', 1, true)
     setTempo(project, 90)
     setVolume(project, 'kick', -20)
     toggleMute(project, 'kick')

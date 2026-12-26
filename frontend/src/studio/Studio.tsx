@@ -1,12 +1,5 @@
 import type { AudioEngine } from '../audio/engine'
-import {
-  clearSteps,
-  setTempo,
-  setVolume,
-  toggleMute,
-  toggleStep,
-  turnOnStep,
-} from '../domain/project'
+import { clearSteps, setStep, setTempo, setVolume, toggleMute, toggleStep } from '../domain/project'
 import { TempoField } from './TempoField'
 import { TrackRow } from './TrackRow'
 import { useDrawSteps } from './useDrawSteps'
@@ -18,7 +11,7 @@ export function Studio({ createEngine }: { createEngine: () => AudioEngine }) {
   const playOrPause = playing ? pause : play
 
   useSpaceBar(playOrPause)
-  useDrawSteps((trackId, step) => edit((current) => turnOnStep(current, trackId, step)))
+  useDrawSteps((trackId, step, on) => edit((current) => setStep(current, trackId, step, on)))
 
   return (
     <section className="studio" aria-label="Studio">

@@ -1,7 +1,6 @@
 # Studio
 
-**Status:** in progress. Built, except drawing with the left mouse button and removing with
-the right one.
+**Status:** built
 
 The screen where a user makes a beat and hears it. It follows the split into `domain/`, `audio/` and
 `studio/` from [architecture.md](../architecture.md#inside-the-browser).
