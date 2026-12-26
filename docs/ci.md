@@ -1,6 +1,6 @@
-# Delivery pipeline
+# CI
 
-How a change gets from a pull request to production. This page covers the first two stages, the pull request and the release. The later stages follow.
+How a change is checked in a pull request, then released as images and handed to dev. [production.md](production.md) explains how a release gets to prod and how prod runs.
 
 ## 1. Pull request
 
@@ -15,6 +15,7 @@ flowchart LR
     FT[Frontend test] --> FB
     FB --> FS[Frontend image: scan]
     MV[Manifest validation]
+    TV[Terraform validation]
 ```
 
 First, linting and tests check the code, in parallel. The backend tests run against a real Postgres, the same database as prod. Only after a component's own lint and tests pass do we build its image and scan it for vulnerabilities. If lint or tests fail, the build would be wasted runner time, because the PR can't merge anyway.
@@ -22,6 +23,8 @@ First, linting and tests check the code, in parallel. The backend tests run agai
 Building and scanning the image on every PR follows the shift-left approach: a broken Dockerfile or a vulnerable package is found on the branch, not after the merge. The scan fails on HIGH and CRITICAL vulnerabilities that have a released fix, and on secrets baked into the image. The PR image is never published: it is kept as a workflow artifact and deleted after one day, and a PR run has read-only access to the repository, so it could not publish anything anyway.
 
 Separately, Manifest validation checks everything in `deploy/` against the Kubernetes and Argo CD schemas. `make validate` runs the same check locally.
+
+Terraform validation checks the code in `infra/` with `terraform fmt` and `terraform validate`. It has no cloud access and no secrets, so it cannot change anything. Applying the code stays a manual step.
 
 A pull request that only changes documentation (`docs/` or Markdown files) skips all of these jobs, because there is nothing to build, test or scan. Anything else runs everything. Branch protection requires one check, `CI result`, which passes when every job passed or was skipped and fails if any job failed. Requiring the jobs one by one would leave a documentation-only pull request waiting forever, because the image jobs create no checks when skipped.
 
@@ -46,6 +49,6 @@ Dev is updated through a pull request, not a push, because `main` is protected a
 
 Images are tagged with the commit hash, not `latest`. A new hash changes the manifest in Git, and that change is what makes Argo CD deploy. Each hash leads back to one exact commit, so we always know what is running. Rolling back means a pull request that restores an older hash in `deploy/`. Running an old release again does not roll dev back, because the release never moves dev to an older commit than the one it runs. A rollback only changes `deploy/`, so it does not start a release.
 
-Merges that change only `deploy/` or documentation do not start a release, but one other changed file is enough. Ignoring `deploy/` also prevents an endless loop. After each release, a PR changes the image tag in the dev manifests. Merging that PR is also a push to `main`, so without the ignore rule it would start another release. That release would create a new image tag, so another PR would follow, and so on. The rule stops this, because that PR changes only files in `deploy/`.
+Merges that change only `deploy/`, `infra/` or documentation do not start a release, but one other changed file is enough. Changes in `infra/` need no new images, because they are applied by hand. Ignoring `deploy/` also prevents an endless loop. After each release, a PR changes the image tag in the dev manifests. Merging that PR is also a push to `main`, so without the ignore rule it would start another release. That release would create a new image tag, so another PR would follow, and so on. The rule stops this, because that PR changes only files in `deploy/`.
 
 A new push cancels a PR run that is still in progress, because that run only checks an outdated commit and publishes nothing. A running release is never cancelled, because it writes to shared places. Stopping it halfway could publish the backend image without the frontend one, and a hash with only one of the two images cannot be rolled back to, because dev needs both. If several merges arrive while a release is running, only the newest one waits, because GitHub replaces the older waiting runs. Nothing is lost, because the newest commit contains the earlier ones.
