@@ -1,6 +1,7 @@
 # Studio
 
-**Status:** built
+**Status:** in progress. Built, except the changes listed under
+[Decisions that changed](#decisions-that-changed).
 
 The screen where a user makes a beat and hears it. It follows the split into `domain/`, `audio/` and
 `studio/` from [architecture.md](../architecture.md#inside-the-browser).
@@ -15,11 +16,16 @@ makes music, and the base for everything after it: saving, new sounds and longer
 After logging in, the user lands in the studio. It shows four tracks (kick, snare, hi-hat and clap),
 each with a row of 16 steps. Together the 16 steps are one bar, and the bar repeats.
 
-- **Play and stop.** Playing always starts from step 1. The step being heard is highlighted.
+- **Play, pause and stop.** Pause keeps the position, and Play continues from the step after the last one
+  heard. Stop goes back to step 1. The step being heard is highlighted, and stays highlighted on pause.
+- **Play and pause with the space bar**, wherever the focus is on the page.
 - **Turn steps on and off** by clicking them, also while the beat plays.
+- **Turn on many steps at once** by holding the right mouse button and moving over them, on one track or
+  across several. Steps that are already on stay on, so passing over them twice does no harm.
 - **Change the tempo**, from 60 to 200 beats per minute. It applies on Enter or on leaving the field. A
   number outside the limits becomes the nearest limit.
-- **Set each track's volume, or mute it.** Unmuting brings back the volume it had.
+- **Set each track's volume, or mute it.** The volume is in decibels (dB) and shown next to the slider. It
+  goes from 0 dB down to -40 dB, and the lowest position is off. Unmuting brings back the volume it had.
 - **Clear** all steps. Tempo and volumes stay.
 
 A new studio starts at 120 beats per minute with a simple beat already filled in, so the first press of
@@ -52,7 +58,7 @@ type Track = {
   id: string
   name: string
   instrument: string // 'kick', 'snare', ...
-  volume: number // 0 to 1
+  volume: number // in dB: 0 is loudest, -40 is off
   muted: boolean
   steps: boolean[] // 16
 }
@@ -60,9 +66,9 @@ type Track = {
 type Project = { schemaVersion: 1; tempo: number; tracks: Track[] }
 ```
 
-Every edit is a function that takes a project and returns a changed copy: `toggleStep`, `setTempo`,
-`setVolume`, `toggleMute` and `clearSteps`. The limits are applied there, so the screen cannot create
-an invalid project.
+Every edit is a function that takes a project and returns a changed copy: `toggleStep`, `turnOnStep`,
+`setTempo`, `setVolume`, `toggleMute` and `clearSteps`. The limits are applied there, so the screen
+cannot create an invalid project.
 
 ### The engine
 
@@ -70,7 +76,8 @@ The studio knows only this interface:
 
 ```ts
 interface AudioEngine {
-  start(): Promise<void>
+  start(): Promise<void> // from the first step, or from where it was paused
+  pause(): void
   stop(): void
   setProject(project: Project): void
   currentStep(): number | null // null when stopped, or before the first step is heard
@@ -98,6 +105,28 @@ next step on.
 If the timer is later than that, for example because the computer was busy, the scheduler skips the
 steps it missed. The beat has a short gap but stays in time, instead of playing the missed steps all
 at once.
+
+Pausing silences the steps that were handed over but not heard yet. Playing again starts with the first
+of those, so no step is lost or heard twice.
+
+### Volume
+
+Hearing works in ratios: turning a sound from 0 to -10 dB is heard as about the same change as from -10
+to -20 dB. So the slider moves in steps of 1 dB, and the engine converts to what Web Audio needs with
+`10 ^ (dB / 20)`. A slider for that raw number, as we had first, does almost nothing over most of its
+length and then drops suddenly near the end.
+
+New tracks start at -6 dB, which leaves room to make one louder than the others.
+
+### Mouse and keyboard
+
+While the right button is down, every step under the pointer is turned on. A fast movement can jump over
+steps between two mouse events, so the line between the two positions is filled in as well. The
+browser's right-click menu is turned off over the steps only.
+
+The space bar normally presses the button that has the focus. After clicking a step, that would switch
+the step again instead of pausing. So in the studio the space bar always means play or pause, and Enter
+presses the focused button. Holding the space bar down counts as one press.
 
 ### Sounds
 
@@ -133,6 +162,9 @@ silences steps that were already scheduled.
 | Keep state in a React reducer | One screen uses it, and the rules are already in `domain/` | A state library: a dependency without a need yet |
 | The studio asks for the current step on every screen refresh | The highlight follows what is heard, not what was scheduled up to 100 ms earlier | The engine announcing each step: arrives early and needs its own delay |
 | Start with a beat filled in | A first press of Play that is silent looks broken | An empty grid: only one Clear away |
+| Volume in dB, from 0 to -40 | Equal movements of the slider sound like equal changes, and below -40 dB a drum cannot be heard in the beat | The raw 0 to 1 value: does not match what is heard. A range up to +6 dB, as on a mixing desk: would push the limiter, and the other tracks can be turned down instead |
+| The space bar always plays or pauses | It is the habit from every DAW, and must work right after clicking a step | Only when no button has the focus: would fail after almost every click |
+| The right button only turns steps on | One movement always has the same result | Turning steps off when the movement starts on one that is on: faster to erase, but easy to do by accident. Left-click and Clear already erase |
 | Steps are ordinary buttons | They work with a keyboard and screen readers without extra code | Arrow keys to move through the grid: fewer Tab presses, but more code. Worth adding later |
 
 ## Out of scope
@@ -141,7 +173,8 @@ silences steps that were already scheduled.
 - Adding, removing or renaming tracks. The project already allows any number, but the screen shows the
   four fixed ones.
 - More than one bar, swing, and steps with different loudness.
-- Keyboard shortcuts, and undo.
+- Keyboard shortcuts other than the space bar, and undo.
+- Drawing steps by touch. Moving a finger scrolls the grid on a phone, so tapping stays the way there.
 - The backend and the cluster. This feature changes only the frontend image and adds no requests.
 
 ## Testing
@@ -150,9 +183,13 @@ silences steps that were already scheduled.
 
 - Project functions: each edit, the limits, and that the original project is never changed.
 - Scheduler, with a fake clock: exact step times, wrapping from step 16 to step 1, a tempo change while
-  playing, a late timer, and that no step plays twice.
+  playing, a late timer, starting from a given step, and that no step plays twice.
+- Volume: the conversion from dB, and that the lowest position is silent.
 - Studio, with a fake engine: every control, the highlighted step, the message when audio fails, and
   that leaving the page releases the engine.
+- The space bar right after clicking a step, in the tempo field, and held down. It must not switch a step.
+- The right button: steps passed over turn on, steps already on stay on, moving without the button does
+  nothing, and the menu stays closed.
 - Every instrument in the starting beat exists in the list.
 - ESLint checks what `domain/`, `audio/` and `studio/` import.
 
@@ -163,11 +200,20 @@ silences steps that were already scheduled.
 - The timing stays steady for a few minutes with the tab in the background. Browsers slow down timers
   in background tabs but should not do so while a tab plays sound. If they do, the timer moves to a web
   worker.
-- Stop is immediate and has no click.
+- Stop and pause are immediate and have no click, and playing after a pause continues in the right place.
+- The volume slider sounds even over its whole length.
+- Holding the right button and moving fast leaves no gaps, and works again after letting go outside the
+  window. Browsers differ in how they handle the space bar and the right button, so check both.
 - The studio is usable on a phone-sized screen, where the grid scrolls sideways.
 
 ## Decisions that changed
 
-None. The code was compared with every decision above before the pull request. Two details were added to
-this document: when a new tempo takes effect, and that no step is highlighted before the first one is
-heard.
+The first version was built as planned. Trying it out then changed three decisions:
+
+| Planned | Now | Why |
+| --- | --- | --- |
+| Volume from 0 to 1 | Volume in dB, from 0 to -40 | The slider did not match how loud the sound was |
+| Play and Stop, always from step 1, and no keyboard shortcuts | Play, Pause and Stop, with the space bar for play and pause | Reaching for the mouse to stop and start breaks the flow of working on a beat |
+| Steps change one click at a time | Holding the right mouse button turns on every step it passes | Filling a row, such as the hi-hat, took up to 16 clicks |
+
+No project has been saved yet, so changing the volume needs no conversion and `schemaVersion` stays 1.
