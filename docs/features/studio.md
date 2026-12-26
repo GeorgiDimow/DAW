@@ -1,6 +1,6 @@
 # Studio
 
-**Status:** built
+**Status:** in progress. Built, except drawing with the left mouse button, which still uses the right one.
 
 The screen where a user makes a beat and hears it. It follows the split into `domain/`, `audio/` and
 `studio/` from [architecture.md](../architecture.md#inside-the-browser).
@@ -19,8 +19,9 @@ each with a row of 16 steps. Together the 16 steps are one bar, and the bar repe
   heard. Stop goes back to step 1. The step being heard is highlighted, and stays highlighted on pause.
 - **Play and pause with the space bar**, wherever the focus is on the page.
 - **Turn steps on and off** by clicking them, also while the beat plays.
-- **Turn on many steps at once** by holding the right mouse button and moving over them, on one track or
-  across several. Steps that are already on stay on, so passing over them twice does no harm.
+- **Draw or remove many steps at once** by holding the left mouse button and moving over them, on one
+  track or across several. The first step decides: starting on a step that is off turns on every step
+  passed, and starting on one that is on turns them off.
 - **Change the tempo**, from 60 to 200 beats per minute. It applies on Enter or on leaving the field. A
   number outside the limits becomes the nearest limit.
 - **Set each track's volume, or mute it.** The volume is in decibels (dB) and shown next to the slider. It
@@ -66,7 +67,7 @@ type Track = {
 type Project = { schemaVersion: 1; tempo: number; tracks: Track[] }
 ```
 
-Every edit is a function that takes a project and returns a changed copy: `toggleStep`, `turnOnStep`,
+Every edit is a function that takes a project and returns a changed copy: `toggleStep`, `setStep`,
 `setTempo`, `setVolume`, `toggleMute` and `clearSteps`. The limits are applied there, so the screen
 cannot create an invalid project.
 
@@ -120,9 +121,14 @@ New tracks start at -6 dB, which leaves room to make one louder than the others.
 
 ### Mouse and keyboard
 
-While the right button is down, every step under the pointer is turned on. A fast movement can jump over
-steps between two mouse events, so the line between the two positions is filled in as well. The
-browser's right-click menu is turned off over the steps only.
+Pressing the left button on a step switches it straight away, and every step the pointer then passes gets
+the same state. A step passed twice therefore does not flip back. A fast movement can jump over steps
+between two mouse events, so the line between the two positions is filled in as well.
+
+A click is the same thing without movement. The browser also reports it as a click when the button comes
+up, and the studio ignores that one, or the step would switch twice. Clicks from the keyboard and from
+touch do not start with a mouse press, so they switch the step as usual. The right button has no
+function in the studio and opens the browser's menu as everywhere else.
 
 The space bar normally presses the button that has the focus. After clicking a step, that would switch
 the step again instead of pausing. So in the studio the space bar always means play or pause, and Enter
@@ -164,7 +170,7 @@ silences steps that were already scheduled.
 | Start with a beat filled in | A first press of Play that is silent looks broken | An empty grid: only one Clear away |
 | Volume in dB, from 0 to -40 | Equal movements of the slider sound like equal changes, and below -40 dB a drum cannot be heard in the beat | The raw 0 to 1 value: does not match what is heard. A range up to +6 dB, as on a mixing desk: would push the limiter, and the other tracks can be turned down instead |
 | The space bar always plays or pauses | It is the habit from every DAW, and must work right after clicking a step | Only when no button has the focus: would fail after almost every click |
-| The right button only turns steps on | One movement always has the same result | Turning steps off when the movement starts on one that is on: faster to erase, but easy to do by accident. Left-click and Clear already erase |
+| The left button draws and removes, and the first step decides which | One button does everything, a click and a drag follow the same rule, and it works on a trackpad | Left to draw and right to remove: needs a second button and takes away the browser's menu. Switching every step passed: a row that is partly filled would come out inverted |
 | Steps are ordinary buttons | They work with a keyboard and screen readers without extra code | Arrow keys to move through the grid: fewer Tab presses, but more code. Worth adding later |
 
 ## Out of scope
@@ -188,8 +194,8 @@ silences steps that were already scheduled.
 - Studio, with a fake engine: every control, the highlighted step, the message when audio fails, and
   that leaving the page releases the engine.
 - The space bar right after clicking a step, in the tempo field, and held down. It must not switch a step.
-- The right button: steps passed over turn on, steps already on stay on, moving without the button does
-  nothing, and the menu stays closed.
+- The left button: a click switches a step once, a drag from a step that is off turns steps on, a drag from
+  one that is on turns them off, and moving without the button does nothing.
 - Every instrument in the starting beat exists in the list.
 - ESLint checks what `domain/`, `audio/` and `studio/` import.
 
@@ -202,21 +208,22 @@ silences steps that were already scheduled.
   worker.
 - Stop and pause are immediate and have no click, and playing after a pause continues in the right place.
 - The volume slider sounds even over its whole length.
-- Holding the right button and moving fast leaves no gaps, and works again after letting go outside the
-  window. Browsers differ in how they handle the space bar and the right button, so check both.
+- Holding the left button and moving fast leaves no gaps, and works again after letting go outside the
+  window. Browsers differ in how they handle the space bar and dragging, so check both.
 - The studio is usable on a phone-sized screen, where the grid scrolls sideways.
 
 ## Decisions that changed
 
-The first version was built as planned. Trying it out then changed three decisions:
+The first version was built as planned. Trying it out then changed these decisions:
 
 | Planned | Now | Why |
 | --- | --- | --- |
 | Volume from 0 to 1 | Volume in dB, from 0 to -40 | The slider did not match how loud the sound was |
 | Play and Stop, always from step 1, and no keyboard shortcuts | Play, Pause and Stop, with the space bar for play and pause | Reaching for the mouse to stop and start breaks the flow of working on a beat |
-| Steps change one click at a time | Holding the right mouse button turns on every step it passes | Filling a row, such as the hi-hat, took up to 16 clicks |
+| Steps change one click at a time | Holding the left mouse button draws or removes every step it passes | Filling a row, such as the hi-hat, took up to 16 clicks |
+| In between: the right button draws, and only turns steps on | The left button draws and removes | Drawing belongs on the button that already switches steps, and removing many steps was still one click at a time |
 
-Nothing changed while building these three. The code was compared with every decision above before the
+The code was compared with every decision above before the
 pull request, and one detail was added: the 3 seconds to wait for audio to start.
 
 No project has been saved yet, so changing the volume needs no conversion and `schemaVersion` stays 1.
