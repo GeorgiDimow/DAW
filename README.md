@@ -1,7 +1,7 @@
 # DAW
 
 A browser DAW, built as a DevOps portfolio project. So far it has user accounts and
-a studio for making drum beats, which cannot save them yet.
+a studio for making drum beats and saving them.
 
 Live at https://daw.georgidimow.com.
 

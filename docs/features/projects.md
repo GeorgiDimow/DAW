@@ -1,6 +1,6 @@
 # Saving projects
 
-**Status:** in progress. The API is built, the screens are not.
+**Status:** built
 
 Lets a user save a beat, find it again and continue. It is built in two pull requests: first the API
 under `/api`, then the screens that use it. This document covers both, because they have to agree.
@@ -19,7 +19,8 @@ After logging in, the user sees their projects, with the last saved one first.
 - **Open a project.** Each one has its own address, `/projects/12`, so a reload or a bookmark returns to it.
 - **Rename a project**, by changing its name in the studio.
 - **Save**, with a button or with Ctrl+S (Cmd+S on a Mac). The music keeps playing. The studio shows when
-  there are unsaved changes, and the new name is saved together with the beat.
+  there are unsaved changes, and the new name is saved together with the beat. An empty name becomes
+  "Untitled".
 - **Delete a project** from the list, after confirming. It cannot be undone.
 
 Unsaved changes are also kept as a draft in the browser. Opening the project again brings them back,
@@ -33,7 +34,8 @@ When something is not normal:
 - **The project was saved somewhere else**, such as in a second tab. Nothing is overwritten. The studio
   asks whether to keep this version or open the other one. The same happens if a draft was made from
   an older version than the one saved now.
-- **The project was deleted somewhere else.** Unsaved work can be saved as a new project.
+- **The project was deleted somewhere else.** Unsaved work can be saved as a new project, from the studio
+  or when opening the address of the deleted project.
 - **The server cannot be reached.** The studio says so, and the changes stay unsaved and in the draft.
 - **The user already has 50 projects.** A new one is refused, with a message to delete one first.
 - **The project comes from a newer version of the app**, because the tab was open during a release. The
@@ -143,8 +145,15 @@ request could fill the backend's memory before the project is checked at all.
 A draft is written on every edit and removed by a successful save. It belongs to one user and one
 project, and contains the revision it started from. Edits made while a save is on its way stay unsaved.
 
-The space bar now plays and pauses wherever the focus is. In the name field it has to type a space, so
-that field becomes an exception.
+The space bar plays and pauses wherever the focus is, except in the name field, where it types a space.
+The Save button is never disabled, because browsers send no key presses from a disabled button that has
+the focus, and the space bar would stop working after every save.
+
+Ctrl+S goes by the letter, and by the position of the key in alphabets without an S, such as Cyrillic. It
+also applies a tempo that is still being typed, which otherwise happens on leaving the field.
+
+An expired login leads back to the same project. After logging out by hand the next login starts at the
+list, because it may be somebody else.
 
 ### Deploying and rolling back
 
@@ -230,4 +239,11 @@ request, and testing added these details:
 | Not mentioned | Two tracks cannot have the same ID | The studio finds a track by its ID, so an edit would change both |
 | Not mentioned | Creating a project locks the user's row | Without it, simultaneous requests could pass the limit of 50 |
 
-**The screens** are not built yet.
+**The screens.** Every decision was built as planned. Building and testing added these details:
+
+| Planned | Built | Why |
+| --- | --- | --- |
+| Saving with Ctrl+S | It works in every alphabet, and includes a tempo that is still being typed | On a Bulgarian keyboard the key does not report an "s". The tempo applies only on leaving its field, so the old one would have been saved |
+| Not mentioned | The Save button is never disabled | The space bar would not play or pause after saving |
+| Not mentioned | An empty name becomes "Untitled" | The API refuses an empty name, and the user would get an error for a detail |
+| Not mentioned | The next login after logging out starts at the list | It may be another user, who would get an error for a project they cannot open |

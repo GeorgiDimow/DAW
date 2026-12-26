@@ -7,11 +7,12 @@ type Props = {
   submitLabel: string
   /** Sign-up enforces the backend's length rules; sign-in accepts whatever was typed. */
   newPassword?: boolean
+  notice?: string
   onSubmit: (email: string, password: string) => Promise<void>
   footer: ReactNode
 }
 
-export function AuthForm({ title, submitLabel, newPassword, onSubmit, footer }: Props) {
+export function AuthForm({ title, submitLabel, newPassword, notice, onSubmit, footer }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -32,6 +33,7 @@ export function AuthForm({ title, submitLabel, newPassword, onSubmit, footer }: 
   return (
     <main className="card">
       <h1>{title}</h1>
+      {notice && <p role="status">{notice}</p>}
       <form onSubmit={handleSubmit}>
         <label>
           Email

@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { AudioEngine } from '../audio/engine'
-import type { Project } from '../domain/project'
+import { createProject, type Project } from '../domain/project'
+import { fakeDrafts, fakeRepository } from '../test/fakes'
 import { Studio } from './Studio'
 
 function fakeEngine() {
@@ -24,7 +25,16 @@ function fakeEngine() {
 
 function renderStudio(engine = fakeEngine()) {
   const createEngine = vi.fn(() => engine)
-  const view = render(<Studio createEngine={createEngine} />)
+  const view = render(
+    <Studio
+      createEngine={createEngine}
+      saved={{ id: 1, name: 'My beat', project: createProject(), revision: 1 }}
+      repository={fakeRepository()}
+      drafts={fakeDrafts()}
+      onSignedOut={vi.fn()}
+      onMoved={vi.fn()}
+    />,
+  )
   return { engine, createEngine, user: userEvent.setup(), ...view }
 }
 
@@ -169,6 +179,13 @@ describe('Studio', () => {
     await user.click(screen.getByLabelText('Tempo'))
     await user.keyboard(' ')
     expect(engine.start).toHaveBeenCalledTimes(2)
+  })
+
+  it('types a space in the name instead of playing', async () => {
+    const { engine, user } = renderStudio()
+    await user.type(screen.getByLabelText('Project name'), ' two')
+    expect(screen.getByLabelText<HTMLInputElement>('Project name').value).toBe('My beat two')
+    expect(engine.start).not.toHaveBeenCalled()
   })
 
   it('counts holding the space bar down as one press', async () => {

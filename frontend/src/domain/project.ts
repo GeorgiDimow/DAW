@@ -4,6 +4,8 @@ export const MAX_TEMPO = 200
 /** In dB. The lowest volume is off. */
 export const MIN_VOLUME = -40
 export const MAX_VOLUME = 0
+export const DEFAULT_NAME = 'Untitled'
+export const MAX_NAME_LENGTH = 100
 
 export type Track = {
   id: string
@@ -41,6 +43,11 @@ export function createProject(): Project {
       track('clap', 'Clap', '---------------x'),
     ],
   }
+}
+
+/** The name to save: on one line, and never empty. */
+export function projectName(text: string): string {
+  return text.replace(/\p{Cc}/gu, ' ').trim() || DEFAULT_NAME
 }
 
 export function stepSeconds(tempo: number): number {
