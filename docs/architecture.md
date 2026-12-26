@@ -3,8 +3,9 @@
 What the DAW is for, how it is divided into parts, and why. [production.md](production.md) covers the
 servers it runs on, and [ci.md](ci.md) how a change gets there.
 
-**Status:** accounts are built. The beat maker described here is the next thing to be built, one
-feature at a time. Each feature has its own document in [features/](features/README.md).
+**Status:** accounts and the [studio](features/studio.md) are built. Saving projects is next, so
+`storage/` and the `/api` endpoints do not exist yet. Each feature has its own document in
+[features/](features/README.md).
 
 ## Purpose
 

@@ -103,6 +103,8 @@ describe('authentication', () => {
     sessionStorage.setItem('daw.token', 'a-token')
     mockApi({ '/auth/me': me })
     const user = renderAt('/')
+    // The button moves when the studio replaces the loading message.
+    await screen.findByText(`Signed in as ${EMAIL}`)
 
     await user.click(screen.getByRole('button', { name: 'Log out' }))
     expect(screen.getByRole('heading', { name: 'Log in' })).toBeTruthy()

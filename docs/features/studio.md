@@ -1,6 +1,6 @@
 # Studio
 
-**Status:** planned
+**Status:** built
 
 The screen where a user makes a beat and hears it. It follows the split into `domain/`, `audio/` and
 `studio/` from [architecture.md](../architecture.md#inside-the-browser).
@@ -73,7 +73,7 @@ interface AudioEngine {
   start(): Promise<void>
   stop(): void
   setProject(project: Project): void
-  currentStep(): number | null // null when stopped
+  currentStep(): number | null // null when stopped, or before the first step is heard
   dispose(): void
 }
 ```
@@ -92,7 +92,8 @@ system has its own exact clock, so the scheduler uses both:
 2. It hands every step that falls in the next 100 ms to the audio system, with its exact start time.
 
 A timer can then be up to about 75 ms late without anyone hearing it. The price is that a change made
-less than 100 ms before a step may be heard only on the next bar.
+less than 100 ms before a step may be heard only on the next bar. A new tempo sets the spacing from the
+next step on.
 
 If the timer is later than that, for example because the computer was busy, the scheduler skips the
 steps it missed. The beat has a short gap but stays in time, instead of playing the missed steps all
@@ -153,6 +154,7 @@ silences steps that were already scheduled.
 - Studio, with a fake engine: every control, the highlighted step, the message when audio fails, and
   that leaving the page releases the engine.
 - Every instrument in the starting beat exists in the list.
+- ESLint checks what `domain/`, `audio/` and `studio/` import.
 
 **By hand, in Chrome and Firefox.** The test environment has no audio, so these cannot run in CI:
 
@@ -166,4 +168,6 @@ silences steps that were already scheduled.
 
 ## Decisions that changed
 
-None so far.
+None. The code was compared with every decision above before the pull request. Two details were added to
+this document: when a new tempo takes effect, and that no step is highlighted before the first one is
+heard.

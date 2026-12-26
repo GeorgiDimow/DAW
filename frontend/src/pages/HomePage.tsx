@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 
 import { ApiError, fetchCurrentUser, type User } from '../api'
+import { createWebAudioEngine } from '../audio/webAudioEngine'
+import { Studio } from '../studio/Studio'
 
 type Props = { token: string; onSignOut: () => void }
 
@@ -27,6 +29,21 @@ export function HomePage({ token, onSignOut }: Props) {
     setAttempt((n) => n + 1)
   }
 
+  if (user) {
+    return (
+      <main className="workspace">
+        <header>
+          <h1>DAW</h1>
+          <span className="hint">Signed in as {user.email}</span>
+          <button className="secondary" onClick={onSignOut}>
+            Log out
+          </button>
+        </header>
+        <Studio createEngine={createWebAudioEngine} />
+      </main>
+    )
+  }
+
   return (
     <main className="card">
       <h1>DAW</h1>
@@ -36,11 +53,6 @@ export function HomePage({ token, onSignOut }: Props) {
             {error}
           </p>
           <button onClick={retry}>Try again</button>
-        </>
-      ) : user ? (
-        <>
-          <p>Signed in as {user.email}</p>
-          <p className="hint">The studio will live here.</p>
         </>
       ) : (
         <p>Loading…</p>
