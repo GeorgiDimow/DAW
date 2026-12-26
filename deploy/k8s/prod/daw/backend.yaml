@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: backend
-          image: ghcr.io/georgidimow/daw-backend:<commit hash>
+          image: ghcr.io/georgidimow/daw-backend:75f64635e75be9729a2736572cf8617f1793590b
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
