@@ -1,18 +1,10 @@
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { AudioEngine } from '../audio/engine'
-import { createProject, type Project } from '../domain/project'
+import type { Project } from '../domain/project'
 
-type Edit = (project: Project) => Project
-
-/** Holds the project and keeps the engine playing the latest version of it. */
-export function useStudio(createEngine: () => AudioEngine) {
-  // The rules for every edit are functions in domain/, so the reducer only applies them.
-  const [project, edit] = useReducer(
-    (current: Project, change: Edit) => change(current),
-    undefined,
-    createProject,
-  )
+/** Plays the project, always the latest version of it. */
+export function usePlayback(createEngine: () => AudioEngine, project: Project) {
   const [playing, setPlaying] = useState(false)
   const [currentStep, setCurrentStep] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -66,5 +58,5 @@ export function useStudio(createEngine: () => AudioEngine) {
     setCurrentStep(null)
   }
 
-  return { project, edit, playing, currentStep, error, play, pause, stop }
+  return { playing, currentStep, error, play, pause, stop }
 }

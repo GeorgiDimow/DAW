@@ -18,7 +18,7 @@ async function errorMessage(response: Response): Promise<string> {
   return `Something went wrong (HTTP ${response.status}).`
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response
   try {
     response = await fetch(path, init)
@@ -26,6 +26,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.')
   }
   if (!response.ok) throw new ApiError(response.status, await errorMessage(response))
+  // 204 has no body.
+  if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
 

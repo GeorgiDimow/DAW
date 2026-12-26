@@ -23,6 +23,11 @@ export default defineConfig(
   // free to import what they need.
   onlyImports('domain', '\\./', 'domain/ is plain TypeScript and imports nothing outside itself.'),
   onlyImports('audio', '\\./|(\\.\\./)+domain/', 'audio/ imports only from domain/.'),
+  onlyImports(
+    'storage',
+    '\\./|(\\.\\./)+domain/|(\\.\\./)+api$',
+    'storage/ imports only from domain/ and api.ts.',
+  ),
   {
     files: ['src/studio/**'],
     rules: {
@@ -34,6 +39,15 @@ export default defineConfig(
               regex: '/audio/(?!engine$)',
               message:
                 'studio/ knows only the interface in audio/engine. The page passes the rest in.',
+            },
+            {
+              regex: '/storage/(?!projectRepository$|draftStore$)',
+              message:
+                'studio/ knows only the interfaces in storage/. The page passes the rest in.',
+            },
+            {
+              regex: '^(\\.\\./)+api$',
+              message: 'studio/ sends no requests itself. That is up to storage/.',
             },
           ],
         },

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   clearSteps,
   createProject,
+  projectName,
   type Project,
   setStep,
   setTempo,
@@ -88,5 +89,11 @@ describe('project', () => {
 
   it('counts a step as a sixteenth note', () => {
     expect(stepSeconds(120)).toBe(0.125)
+  })
+
+  it('cleans up a name before saving', () => {
+    expect(projectName('  My beat ')).toBe('My beat')
+    expect(projectName('one\ttwo')).toBe('one two')
+    expect(projectName('   ')).toBe('Untitled')
   })
 })

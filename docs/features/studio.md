@@ -17,7 +17,7 @@ each with a row of 16 steps. Together the 16 steps are one bar, and the bar repe
 
 - **Play, pause and stop.** Pause keeps the position, and Play continues from the step after the last one
   heard. Stop goes back to step 1. The step being heard is highlighted, and stays highlighted on pause.
-- **Play and pause with the space bar**, wherever the focus is on the page.
+- **Play and pause with the space bar**, wherever the focus is on the page, except in the project's name.
 - **Turn steps on and off** by clicking them, also while the beat plays.
 - **Turn on many steps at once** by holding the left mouse button and moving over them, on one track or
   across several. Steps that are already on stay on.
@@ -34,12 +34,11 @@ Play makes sound.
 
 When something is not normal:
 
-- **Nothing is saved yet.** Reloading the page or logging out loses the beat, and the studio says so on
-  the screen. Saving is the next feature.
+- **There are unsaved changes.** [Saving projects](projects.md) describes how they are kept and restored.
 - **The browser cannot start audio.** The studio shows a message, and the grid still works. Some browsers
   report no error without a sound device, so the studio gives up after 3 seconds.
-- **The login expires while playing.** Nothing happens, because the studio sends no requests. The user
-  has to log in again after reloading.
+- **The login expires while playing.** The music goes on, because playing sends no requests. The user has
+  to log in again on the next save.
 
 ## Design
 
@@ -136,7 +135,8 @@ on a phone, moving a finger scrolls the grid, and tapping switches a step.
 
 The space bar normally presses the button that has the focus. After clicking a step, that would switch
 the step again instead of pausing. So in the studio the space bar always means play or pause, and Enter
-presses the focused button. Holding the space bar down counts as one press.
+presses the focused button. Holding the space bar down counts as one press. Only the project's name takes
+the space bar for itself, because a name can contain spaces.
 
 ### Sounds
 
@@ -180,11 +180,11 @@ silences steps that were already scheduled.
 
 ## Out of scope
 
-- Saving and loading: the next feature.
+- Saving and loading, which have [their own document](projects.md).
 - Adding, removing or renaming tracks. The project already allows any number, but the screen shows the
   four fixed ones.
 - More than one bar, swing, and steps with different loudness.
-- Keyboard shortcuts other than the space bar, and undo.
+- Undo, and keyboard shortcuts other than the space bar and Ctrl+S.
 - Drawing steps by touch. Moving a finger scrolls the grid on a phone, so tapping stays the way there.
 - The backend and the cluster. This feature changes only the frontend image and adds no requests.
 
@@ -232,4 +232,5 @@ The first version was built as planned. Trying it out then changed these decisio
 The code was compared with every decision above before the
 pull request, and one detail was added: the 3 seconds to wait for audio to start.
 
-No project has been saved yet, so changing the volume needs no conversion and `schemaVersion` stays 1.
+No project had been saved at that time, so changing the volume needed no conversion and `schemaVersion`
+stayed 1. The exception for the project's name came later, with [saving projects](projects.md).

@@ -3,6 +3,7 @@ import { afterEach, vi } from 'vitest'
 
 afterEach(() => {
   cleanup()
-  sessionStorage.clear()
   vi.unstubAllGlobals()
+  sessionStorage.clear()
+  localStorage.clear()
 })

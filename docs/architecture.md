@@ -3,9 +3,8 @@
 What the DAW is for, how it is divided into parts, and why. [production.md](production.md) covers the
 servers it runs on, and [ci.md](ci.md) how a change gets there.
 
-**Status:** accounts and the [studio](features/studio.md) are built, and so is the API for
-[saving projects](features/projects.md). The screens that use it are next, so `storage/` does not exist
-yet. Each feature has its own document in
+**Status:** accounts, the [studio](features/studio.md) and [saving projects](features/projects.md) are
+built. Longer, safer logins are next. Each feature has its own document in
 [features/](features/README.md).
 
 ## Purpose
@@ -59,7 +58,8 @@ The frontend has four parts, each in its own folder under `frontend/src/`:
 | `storage/` | Loading and saving projects | React, sound |
 | `studio/` | The screen, and connecting the other three | How sound is made or requests are sent |
 
-`domain/` imports from none of the others. `audio/` and `storage/` import only from `domain/`. ESLint
+`domain/` imports from none of the others. `audio/` and `storage/` import only from `domain/`, and
+`storage/` also from `api.ts`, which sends the requests. `studio/` knows only their interfaces. ESLint
 checks these rules, so breaking one fails CI and does not depend on a reviewer noticing.
 
 The project model is plain TypeScript: data, and functions that return a changed copy. It counts time

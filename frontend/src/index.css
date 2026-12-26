@@ -77,6 +77,8 @@ button.secondary {
 }
 
 .workspace {
+  /* At the top, so the header stays in place from page to page. */
+  align-self: start;
   width: min(60rem, calc(100vw - 2rem));
   padding: 1rem 0;
 }
@@ -102,6 +104,76 @@ button.secondary {
 }
 
 .transport .secondary {
+  margin: 0;
+}
+
+.back {
+  margin: 0 0 0.75rem;
+}
+
+.projects-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.projects h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.projects ul {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.projects li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.projects li a {
+  flex: 1;
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+}
+
+.projects li .secondary {
+  margin: 0;
+}
+
+.save-bar,
+.message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.save-bar input {
+  flex: 1;
+  min-width: 10rem;
+  max-width: 24rem;
+  font-weight: 600;
+}
+
+.message {
+  padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 0.4rem;
+}
+
+.message p {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
+.message .secondary {
   margin: 0;
 }
 

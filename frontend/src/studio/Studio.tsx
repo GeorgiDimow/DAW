@@ -1,20 +1,62 @@
 import type { AudioEngine } from '../audio/engine'
-import { clearSteps, setStep, setTempo, setVolume, toggleMute, toggleStep } from '../domain/project'
+import {
+  clearSteps,
+  MAX_NAME_LENGTH,
+  setStep,
+  setTempo,
+  setVolume,
+  toggleMute,
+  toggleStep,
+} from '../domain/project'
+import type { SavedProject } from '../storage/projectRepository'
+import { SaveMessage } from './SaveMessage'
 import { TempoField } from './TempoField'
 import { TrackRow } from './TrackRow'
 import { useDrawSteps } from './useDrawSteps'
+import { usePlayback } from './usePlayback'
+import { useProject, type ProjectStorage } from './useProject'
+import { useSaveShortcut } from './useSaveShortcut'
 import { useSpaceBar } from './useSpaceBar'
-import { useStudio } from './useStudio'
 
-export function Studio({ createEngine }: { createEngine: () => AudioEngine }) {
-  const { project, edit, playing, currentStep, error, play, pause, stop } = useStudio(createEngine)
+type Props = ProjectStorage & {
+  createEngine: () => AudioEngine
+  saved: SavedProject
+  onMoved: (projectId: number) => void
+}
+
+export function Studio({ createEngine, ...storage }: Props) {
+  const { name, project, unsaved, saving, restored, problem, rename, edit, ...saves } =
+    useProject(storage)
+  const { playing, currentStep, error, play, pause, stop } = usePlayback(createEngine, project)
   const playOrPause = playing ? pause : play
 
   useSpaceBar(playOrPause)
+  useSaveShortcut(saves.save)
   useDrawSteps((trackId, step, on) => edit((current) => setStep(current, trackId, step, on)))
 
   return (
     <section className="studio" aria-label="Studio">
+      <div className="save-bar">
+        <input
+          type="text"
+          aria-label="Project name"
+          maxLength={MAX_NAME_LENGTH}
+          value={name}
+          onChange={(event) => rename(event.target.value)}
+        />
+        {/* Never disabled: a disabled button that has the focus swallows the space bar. */}
+        <button onClick={saves.save}>Save</button>
+        <span className="hint" role="status">
+          {saving ? 'Saving…' : unsaved ? 'Unsaved changes' : 'Saved'}
+        </span>
+      </div>
+      <SaveMessage
+        problem={problem}
+        restored={restored}
+        onOverwrite={saves.overwrite}
+        onOpenSaved={saves.openSaved}
+        onSaveAsNew={saves.saveAsNew}
+      />
       <div className="transport">
         <button className="play" onClick={playOrPause}>
           {playing ? 'Pause' : 'Play'}
@@ -47,9 +89,6 @@ export function Studio({ createEngine }: { createEngine: () => AudioEngine }) {
           />
         ))}
       </div>
-      <p className="hint">
-        Saving is not built yet. Reloading the page or logging out loses your beat.
-      </p>
     </section>
   )
 }
