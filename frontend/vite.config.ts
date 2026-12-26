@@ -1,12 +1,14 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
+const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:8000'
+
 export default defineConfig({
   plugins: [react()],
   server: {
-    // The browser only talks to this origin and /auth is forwarded to the API, as an ingress
-    // will do in the cluster. That way the backend needs no CORS setup.
-    proxy: { '/auth': process.env.API_PROXY_TARGET ?? 'http://localhost:8000' },
+    // The browser only talks to this origin, and /auth and /api are forwarded to the API, as the
+    // ingress does in the cluster. That way the backend needs no CORS setup.
+    proxy: { '/auth': apiTarget, '/api': apiTarget },
   },
   test: {
     environment: 'jsdom',

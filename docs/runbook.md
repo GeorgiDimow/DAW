@@ -52,8 +52,18 @@ kubectl config set-cluster default --server=https://127.0.0.1:16443
 
 ## Roll back
 
-Open a pull request that sets prod back to the previous hash (the same `sed`, with the old hash),
-merge it and sync `daw-prod`. Rolling back the code does not roll back the database: a migration
+In a pull request, set the backend and frontend back to the previous hash:
+
+```sh
+sed -i -E 's#(/daw-(backend|frontend)):[0-9a-f]{40}#\1:<old commit hash>#' \
+  deploy/k8s/prod/daw/backend.yaml deploy/k8s/prod/daw/frontend.yaml
+```
+
+Leave `migration-job.yaml` on the newer hash. An older image does not know the newer migrations, so
+its job would fail with "Can't locate revision", and Argo CD would then block the whole sync. The
+next deploy sets all three to the same hash again.
+
+Merge it and sync `daw-prod`. Rolling back the code does not roll back the database: a migration
 that already ran stays. If the old code cannot work with the new schema, restoring the backup taken
 before the deploy is the way back. That restore is not scripted, because it replaces prod's data.
 Do it by hand, deliberately.

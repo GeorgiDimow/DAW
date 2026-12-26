@@ -55,10 +55,13 @@ def test_email_is_case_insensitive(client):
 
 @pytest.mark.parametrize(
     "overrides",
-    [{"email": "not-an-email"}, {"password": "short"}, {"password": "x" * 129}],
+    [{"email": "not-an-email"}, {"password": "tiny-pw"}, {"password": "x" * 129}],
 )
 def test_register_rejects_bad_input(client, overrides):
-    assert register(client, **overrides).status_code == 422
+    response = register(client, **overrides)
+    assert response.status_code == 422
+    (value,) = overrides.values()
+    assert value not in response.text  # a refused password must not be sent back
 
 
 def test_login_failures_look_the_same(client):

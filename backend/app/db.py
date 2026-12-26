@@ -17,5 +17,7 @@ def get_engine() -> Engine:
 
 
 def get_session() -> Iterator[Session]:
-    with Session(get_engine()) as session:
+    # By default the next read after a commit fetches the row again. After saving a project, that
+    # could return the revision of a newer save, and with it the means to overwrite that save.
+    with Session(get_engine(), expire_on_commit=False) as session:
         yield session
