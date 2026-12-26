@@ -1,13 +1,16 @@
 export const STEPS_PER_BAR = 16
 export const MIN_TEMPO = 60
 export const MAX_TEMPO = 200
+/** In dB. The lowest volume is off. */
+export const MIN_VOLUME = -40
+export const MAX_VOLUME = 0
 
 export type Track = {
   id: string
   name: string
   /** Which sound plays, such as 'kick'. The list of sounds belongs to audio/. */
   instrument: string
-  /** 0 to 1 */
+  /** In dB, from MIN_VOLUME to MAX_VOLUME */
   volume: number
   muted: boolean
   steps: boolean[]
@@ -23,7 +26,7 @@ export type Project = {
 /** 'x' is a step that plays. */
 function track(instrument: string, name: string, pattern: string): Track {
   const steps = Array.from({ length: STEPS_PER_BAR }, (_, step) => pattern[step] === 'x')
-  return { id: instrument, name, instrument, volume: 0.8, muted: false, steps }
+  return { id: instrument, name, instrument, volume: -6, muted: false, steps }
 }
 
 /** A new project has a beat in it, so the first press of Play makes sound. */
@@ -62,6 +65,12 @@ export function toggleStep(project: Project, trackId: string, step: number): Pro
   }))
 }
 
+/** Returns the same project if the step is on already, so drawing over it changes nothing. */
+export function turnOnStep(project: Project, trackId: string, step: number): Project {
+  const on = project.tracks.find((track) => track.id === trackId)?.steps[step]
+  return on === false ? toggleStep(project, trackId, step) : project
+}
+
 export function setTempo(project: Project, tempo: number): Project {
   if (!Number.isFinite(tempo)) return project
   return { ...project, tempo: clamp(Math.round(tempo), MIN_TEMPO, MAX_TEMPO) }
@@ -69,7 +78,10 @@ export function setTempo(project: Project, tempo: number): Project {
 
 export function setVolume(project: Project, trackId: string, volume: number): Project {
   if (!Number.isFinite(volume)) return project
-  return updateTrack(project, trackId, (track) => ({ ...track, volume: clamp(volume, 0, 1) }))
+  return updateTrack(project, trackId, (track) => ({
+    ...track,
+    volume: clamp(volume, MIN_VOLUME, MAX_VOLUME),
+  }))
 }
 
 export function toggleMute(project: Project, trackId: string): Project {

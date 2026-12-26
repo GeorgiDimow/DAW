@@ -151,6 +151,17 @@ button.secondary {
   padding: 0;
 }
 
+.play {
+  /* The same width for Play and Pause, so nothing moves. */
+  width: 5rem;
+}
+
+.volume {
+  width: 3.5rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .mute {
   padding: 0.25rem 0.5rem;
   background: transparent;

@@ -10,6 +10,7 @@ function fakeEngine() {
   let project: Project | undefined
   return {
     start: vi.fn(async () => {}),
+    pause: vi.fn(),
     stop: vi.fn(),
     setProject: vi.fn((next: Project) => {
       project = next
@@ -30,7 +31,21 @@ function renderStudio(engine = fakeEngine()) {
 const button = (name: string) => screen.getByRole('button', { name })
 const pressed = (name: string) => button(name).getAttribute('aria-pressed')
 
-afterEach(() => vi.useRealTimers())
+/** jsdom has no layout, so this places step n of the track in row r at (n * 10, r * 10). */
+function layOutSteps() {
+  const tracks = ['kick', 'snare', 'hihat', 'clap']
+  document.elementFromPoint = (x, y) =>
+    document.querySelector(
+      `[data-track="${tracks[Math.round(y / 10)]}"][data-step="${Math.round(x / 10) - 1}"]`,
+    )
+}
+const at = (step: number, row = 0) => ({ clientX: step * 10, clientY: row * 10 })
+const RIGHT = { button: 2, buttons: 2 }
+
+afterEach(() => {
+  vi.useRealTimers()
+  Reflect.deleteProperty(document, 'elementFromPoint')
+})
 
 describe('Studio', () => {
   it('creates the engine on the first Play and keeps it', async () => {
@@ -60,8 +75,11 @@ describe('Studio', () => {
     expect(pressed('Mute Snare')).toBe('true')
     expect(engine.track('snare').muted).toBe(true)
 
-    fireEvent.change(screen.getByLabelText('Clap volume'), { target: { value: '0.25' } })
-    expect(engine.track('clap').volume).toBe(0.25)
+    fireEvent.change(screen.getByLabelText('Clap volume'), { target: { value: '-12' } })
+    expect(engine.track('clap').volume).toBe(-12)
+    expect(screen.getByText('-12 dB')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Clap volume'), { target: { value: '-40' } })
+    expect(screen.getByText('Off')).toBeTruthy()
 
     await user.click(button('Clear'))
     expect(pressed('Kick step 1')).toBe('false')
@@ -111,6 +129,91 @@ describe('Studio', () => {
     expect(button('Kick step 5').dataset.current).toBe('false')
   })
 
+  it('pauses and keeps the highlight', () => {
+    vi.useFakeTimers()
+    const { engine } = renderStudio()
+    engine.currentStep.mockReturnValue(4)
+    fireEvent.click(button('Play'))
+    act(() => vi.advanceTimersByTime(100))
+
+    fireEvent.click(button('Pause'))
+    act(() => vi.advanceTimersByTime(100))
+    expect(engine.pause).toHaveBeenCalledTimes(1)
+    expect(engine.stop).not.toHaveBeenCalled()
+    expect(button('Kick step 5').dataset.current).toBe('true')
+    expect(button('Play')).toBeTruthy()
+
+    fireEvent.click(button('Stop'))
+    expect(button('Kick step 5').dataset.current).toBe('false')
+  })
+
+  it('plays and pauses with the space bar, without pressing the focused button', async () => {
+    const { engine, user } = renderStudio()
+    await user.click(button('Kick step 2'))
+
+    await user.keyboard(' ')
+    expect(engine.start).toHaveBeenCalledTimes(1)
+    await user.keyboard(' ')
+    expect(engine.pause).toHaveBeenCalledTimes(1)
+    expect(pressed('Kick step 2')).toBe('true')
+
+    await user.keyboard('{Enter}')
+    expect(pressed('Kick step 2')).toBe('false')
+
+    await user.click(screen.getByLabelText('Tempo'))
+    await user.keyboard(' ')
+    expect(engine.start).toHaveBeenCalledTimes(2)
+  })
+
+  it('counts holding the space bar down as one press', async () => {
+    const { engine, user } = renderStudio()
+    await user.keyboard('{ >5/}')
+    expect(engine.start).toHaveBeenCalledTimes(1)
+    expect(engine.pause).not.toHaveBeenCalled()
+  })
+
+  it('turns on every step the right button passes, across tracks', () => {
+    layOutSteps()
+    renderStudio()
+    // One fast movement along the kick, then down to the snare.
+    fireEvent.pointerDown(button('Kick step 1'), { ...RIGHT, ...at(1) })
+    fireEvent.pointerMove(window, { ...RIGHT, ...at(6) })
+    fireEvent.pointerMove(window, { ...RIGHT, ...at(6, 1) })
+    fireEvent.pointerUp(window, { button: 2, ...at(6, 1) })
+    fireEvent.pointerMove(window, at(8, 1))
+
+    for (const step of [1, 2, 3, 4, 5, 6]) expect(pressed(`Kick step ${step}`)).toBe('true')
+    expect(pressed('Kick step 7')).toBe('false')
+    expect(pressed('Snare step 6')).toBe('true')
+    expect(pressed('Snare step 8')).toBe('false')
+  })
+
+  it('stops drawing when the button came up outside the window', () => {
+    layOutSteps()
+    renderStudio()
+    fireEvent.pointerDown(button('Kick step 2'), { ...RIGHT, ...at(2) })
+    fireEvent.pointerMove(window, { buttons: 0, ...at(3) })
+    fireEvent.pointerMove(window, { ...RIGHT, ...at(4) })
+    expect(pressed('Kick step 2')).toBe('true')
+    expect(pressed('Kick step 3')).toBe('false')
+    expect(pressed('Kick step 4')).toBe('false')
+  })
+
+  it('keeps the menu closed over the steps and after drawing, but not elsewhere', () => {
+    layOutSteps()
+    renderStudio()
+    // fireEvent returns false when the default action, here the menu, was prevented.
+    expect(fireEvent.contextMenu(button('Play'))).toBe(true)
+    expect(fireEvent.contextMenu(button('Kick step 1'))).toBe(false)
+
+    fireEvent.pointerDown(button('Kick step 1'), { ...RIGHT, ...at(1) })
+    fireEvent.pointerUp(window, { button: 2 })
+    expect(fireEvent.contextMenu(button('Play'))).toBe(false)
+
+    fireEvent.pointerDown(button('Play'), RIGHT)
+    expect(fireEvent.contextMenu(button('Play'))).toBe(true)
+  })
+
   it('says so when audio cannot start, and can try again', async () => {
     const { engine, user } = renderStudio()
     engine.start.mockRejectedValueOnce(new Error('no audio device'))
@@ -121,7 +224,7 @@ describe('Studio', () => {
     expect(pressed('Kick step 2')).toBe('true')
 
     await user.click(button('Play'))
-    expect(button('Stop')).toBeTruthy()
+    expect(button('Pause')).toBeTruthy()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 

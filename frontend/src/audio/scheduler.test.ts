@@ -107,4 +107,11 @@ describe('Scheduler', () => {
     scheduler.start()
     expect(played[count].step).toBe(0)
   })
+
+  it('starts from a given step', () => {
+    scheduler.start(14)
+    vi.advanceTimersByTime(500)
+    expect(played.slice(0, 4).map(({ step }) => step)).toEqual([14, 15, 0, 1])
+    expect(played[0].time).toBeCloseTo(START, 9)
+  })
 })

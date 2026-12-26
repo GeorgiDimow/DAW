@@ -1,13 +1,15 @@
-import { type Project, stepSeconds, type Track } from '../domain/project'
+import { type Project, stepSeconds, STEPS_PER_BAR, type Track } from '../domain/project'
 import type { AudioEngine } from './engine'
 import { instruments } from './instruments'
 import { Scheduler } from './scheduler'
+import { trackGain } from './volume'
 
 /** Leaves room for several sounds at once before the limiter has to work. */
 const MASTER_VOLUME = 0.6
 /** Volume changes glide over a few milliseconds, because a sudden jump is heard as a click. */
 const GLIDE_SECONDS = 0.005
 const FADE_OUT_MS = 50
+const START_TIMEOUT_MS = 3000
 
 /** What exists only while playing. */
 type Run = {
@@ -16,10 +18,6 @@ type Run = {
   trackVolumes: Map<string, GainNode>
   /** Steps handed to the audio system: the one being heard, and those still to come. */
   scheduled: { step: number; time: number }[]
-}
-
-function audibleVolume(track: Track): number {
-  return track.muted ? 0 : track.volume
 }
 
 /** Browsers allow sound only after a click, so create this in response to one. */
@@ -32,7 +30,10 @@ class WebAudioEngine implements AudioEngine {
   private readonly limiter = this.context.createDynamicsCompressor()
   private project: Project | null = null
   private run: Run | null = null
-  /** Set by start() and cleared by stop(), which may come while the browser starts audio. */
+  /** Where the next start() begins. */
+  private startStep = 0
+  private lastHeard: number | null = null
+  /** Set by start(). Pausing or stopping clears it, even while the browser still starts audio. */
   private wanted = false
 
   constructor() {
@@ -46,19 +47,22 @@ class WebAudioEngine implements AudioEngine {
 
   async start() {
     this.wanted = true
-    await this.context.resume()
+    await Promise.race([this.context.resume(), this.failIfSilent()])
     if (this.wanted && !this.run) this.run = this.createRun()
   }
 
+  pause() {
+    if (this.run) {
+      this.lastHeard = this.currentStep()
+      this.startStep = this.firstUnplayedStep(this.run)
+    }
+    this.endRun()
+  }
+
   stop() {
-    this.wanted = false
-    if (!this.run) return
-    const { scheduler, output } = this.run
-    this.run = null
-    scheduler.stop()
-    // Silences the steps already handed over as well. The next start gets a new output.
-    output.gain.setTargetAtTime(0, this.context.currentTime, GLIDE_SECONDS)
-    setTimeout(() => output.disconnect(), FADE_OUT_MS)
+    this.endRun()
+    this.startStep = 0
+    this.lastHeard = null
   }
 
   setProject(project: Project) {
@@ -66,7 +70,7 @@ class WebAudioEngine implements AudioEngine {
     if (!this.run) return
     for (const track of project.tracks) {
       this.trackVolume(this.run, track).gain.setTargetAtTime(
-        audibleVolume(track),
+        trackGain(track),
         this.context.currentTime,
         GLIDE_SECONDS,
       )
@@ -74,10 +78,12 @@ class WebAudioEngine implements AudioEngine {
   }
 
   currentStep() {
-    if (!this.run) return null
-    const { scheduled } = this.run
-    this.dropFinished(scheduled)
-    return scheduled.length > 0 && scheduled[0].time <= this.heardTime() ? scheduled[0].step : null
+    if (this.run) {
+      const { scheduled } = this.run
+      this.dropFinished(scheduled)
+      if (scheduled[0]?.time <= this.heardTime()) this.lastHeard = scheduled[0].step
+    }
+    return this.lastHeard
   }
 
   dispose() {
@@ -99,8 +105,38 @@ class WebAudioEngine implements AudioEngine {
         onStep: (step, time) => this.playStep(run, step, time),
       }),
     }
-    run.scheduler.start()
+    run.scheduler.start(this.startStep)
     return run
+  }
+
+  /** Without a sound device, some browsers keep waiting for one and never report an error. */
+  private failIfSilent(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      setTimeout(() => {
+        if (!this.wanted || this.context.state === 'running') return resolve()
+        this.wanted = false
+        reject(new Error('The browser did not start audio in time.'))
+      }, START_TIMEOUT_MS)
+    })
+  }
+
+  private endRun() {
+    this.wanted = false
+    if (!this.run) return
+    const { scheduler, output } = this.run
+    this.run = null
+    scheduler.stop()
+    // Silences the steps already handed over as well. The next start gets a new output.
+    output.gain.setTargetAtTime(0, this.context.currentTime, GLIDE_SECONDS)
+    setTimeout(() => output.disconnect(), FADE_OUT_MS)
+  }
+
+  /** The first step that was handed over but has not played, or the one after the last. */
+  private firstUnplayedStep({ scheduled }: Run): number {
+    const unplayed = scheduled.find(({ time }) => time > this.context.currentTime)
+    if (unplayed) return unplayed.step
+    const last = scheduled.at(-1)
+    return last ? (last.step + 1) % STEPS_PER_BAR : this.startStep
   }
 
   private playStep(run: Run, step: number, time: number) {
@@ -117,7 +153,7 @@ class WebAudioEngine implements AudioEngine {
     let volume = run.trackVolumes.get(track.id)
     if (!volume) {
       volume = this.context.createGain()
-      volume.gain.value = audibleVolume(track)
+      volume.gain.value = trackGain(track)
       volume.connect(run.output)
       run.trackVolumes.set(track.id, volume)
     }

@@ -27,9 +27,9 @@ export class Scheduler {
     this.options = options
   }
 
-  start() {
+  start(fromStep = 0) {
     this.stop()
-    this.nextStep = 0
+    this.nextStep = fromStep
     this.nextTime = this.options.now() + START_DELAY_SECONDS
     this.timer = setInterval(() => this.wake(), WAKE_EVERY_MS)
     this.wake()

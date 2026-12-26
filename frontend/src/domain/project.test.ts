@@ -10,6 +10,7 @@ import {
   STEPS_PER_BAR,
   toggleMute,
   toggleStep,
+  turnOnStep,
 } from './project'
 
 const kickOf = (project: Project) => project.tracks.find((track) => track.id === 'kick')!
@@ -44,33 +45,40 @@ describe('project', () => {
     expect(setTempo(createProject(), tempo).tempo).toBe(expected)
   })
 
+  it('turns a step on, and leaves one that is on already', () => {
+    const project = createProject()
+    expect(turnOnStep(project, 'kick', 1)).toEqual(toggleStep(project, 'kick', 1))
+    expect(turnOnStep(project, 'kick', 0)).toBe(project)
+  })
+
   it.each([
-    [0.3, 0.3],
-    [-1, 0],
-    [2, 1],
-    [NaN, 0.8],
-  ])('sets a volume of %d to %d', (volume, expected) => {
+    [-12, -12],
+    [-41, -40],
+    [3, 0],
+    [NaN, -6],
+  ])('sets a volume of %d dB to %d dB', (volume, expected) => {
     expect(kickOf(setVolume(createProject(), 'kick', volume)).volume).toBe(expected)
   })
 
   it('keeps the volume while muted', () => {
-    const muted = toggleMute(setVolume(createProject(), 'kick', 0.3), 'kick')
-    expect(kickOf(muted)).toMatchObject({ muted: true, volume: 0.3 })
-    expect(kickOf(toggleMute(muted, 'kick'))).toMatchObject({ muted: false, volume: 0.3 })
+    const muted = toggleMute(setVolume(createProject(), 'kick', -12), 'kick')
+    expect(kickOf(muted)).toMatchObject({ muted: true, volume: -12 })
+    expect(kickOf(toggleMute(muted, 'kick'))).toMatchObject({ muted: false, volume: -12 })
   })
 
   it('clears the steps but not the tempo or the volumes', () => {
-    const cleared = clearSteps(setTempo(setVolume(createProject(), 'kick', 0.3), 90))
+    const cleared = clearSteps(setTempo(setVolume(createProject(), 'kick', -12), 90))
     expect(cleared.tracks.flatMap((track) => track.steps)).not.toContain(true)
     expect(cleared.tempo).toBe(90)
-    expect(kickOf(cleared).volume).toBe(0.3)
+    expect(kickOf(cleared).volume).toBe(-12)
   })
 
   it('never changes the project it was given', () => {
     const project = createProject()
     toggleStep(project, 'kick', 0)
+    turnOnStep(project, 'kick', 1)
     setTempo(project, 90)
-    setVolume(project, 'kick', 0.1)
+    setVolume(project, 'kick', -20)
     toggleMute(project, 'kick')
     clearSteps(project)
     expect(project).toEqual(createProject())

@@ -1,4 +1,4 @@
-import type { Track } from '../domain/project'
+import { MAX_VOLUME, MIN_VOLUME, type Track } from '../domain/project'
 
 type Props = {
   track: Track
@@ -9,6 +9,8 @@ type Props = {
 }
 
 export function TrackRow({ track, currentStep, onToggleStep, onToggleMute, onVolume }: Props) {
+  const volumeText = track.volume <= MIN_VOLUME ? 'Off' : `${track.volume} dB`
+
   return (
     <div className="track" role="group" aria-label={track.name}>
       <div className="track-controls">
@@ -24,12 +26,14 @@ export function TrackRow({ track, currentStep, onToggleStep, onToggleMute, onVol
         <input
           type="range"
           aria-label={`${track.name} volume`}
-          min={0}
-          max={1}
-          step={0.01}
+          aria-valuetext={volumeText}
+          min={MIN_VOLUME}
+          max={MAX_VOLUME}
+          step={1}
           value={track.volume}
           onChange={(event) => onVolume(event.target.valueAsNumber)}
         />
+        <span className="volume">{volumeText}</span>
       </div>
       <div className="steps">
         {track.steps.map((on, step) => (
@@ -38,6 +42,8 @@ export function TrackRow({ track, currentStep, onToggleStep, onToggleMute, onVol
             className="step"
             aria-label={`${track.name} step ${step + 1}`}
             aria-pressed={on}
+            data-track={track.id}
+            data-step={step}
             data-current={step === currentStep}
             onClick={() => onToggleStep(step)}
           />

@@ -1,7 +1,6 @@
 # Studio
 
-**Status:** in progress. Built, except the changes listed under
-[Decisions that changed](#decisions-that-changed).
+**Status:** built
 
 The screen where a user makes a beat and hears it. It follows the split into `domain/`, `audio/` and
 `studio/` from [architecture.md](../architecture.md#inside-the-browser).
@@ -35,7 +34,8 @@ When something is not normal:
 
 - **Nothing is saved yet.** Reloading the page or logging out loses the beat, and the studio says so on
   the screen. Saving is the next feature.
-- **The browser cannot start audio.** The studio shows a message, and the grid still works.
+- **The browser cannot start audio.** The studio shows a message, and the grid still works. Some browsers
+  report no error without a sound device, so the studio gives up after 3 seconds.
 - **The login expires while playing.** Nothing happens, because the studio sends no requests. The user
   has to log in again after reloading.
 
@@ -215,5 +215,8 @@ The first version was built as planned. Trying it out then changed three decisio
 | Volume from 0 to 1 | Volume in dB, from 0 to -40 | The slider did not match how loud the sound was |
 | Play and Stop, always from step 1, and no keyboard shortcuts | Play, Pause and Stop, with the space bar for play and pause | Reaching for the mouse to stop and start breaks the flow of working on a beat |
 | Steps change one click at a time | Holding the right mouse button turns on every step it passes | Filling a row, such as the hi-hat, took up to 16 clicks |
+
+Nothing changed while building these three. The code was compared with every decision above before the
+pull request, and one detail was added: the 3 seconds to wait for audio to start.
 
 No project has been saved yet, so changing the volume needs no conversion and `schemaVersion` stays 1.

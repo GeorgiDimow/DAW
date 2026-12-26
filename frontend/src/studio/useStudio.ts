@@ -54,11 +54,17 @@ export function useStudio(createEngine: () => AudioEngine) {
     }
   }
 
+  /** The highlight stays where it is, to show where Play continues. */
+  function pause() {
+    engine.current?.pause()
+    setPlaying(false)
+  }
+
   function stop() {
     engine.current?.stop()
     setPlaying(false)
     setCurrentStep(null)
   }
 
-  return { project, edit, playing, currentStep, error, play, stop }
+  return { project, edit, playing, currentStep, error, play, pause, stop }
 }
