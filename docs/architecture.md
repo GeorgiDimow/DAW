@@ -3,8 +3,9 @@
 What the DAW is for, how it is divided into parts, and why. [production.md](production.md) covers the
 servers it runs on, and [ci.md](ci.md) how a change gets there.
 
-**Status:** accounts and the [studio](features/studio.md) are built. Saving projects is next, so
-`storage/` and the `/api` endpoints do not exist yet. Each feature has its own document in
+**Status:** accounts and the [studio](features/studio.md) are built, and so is the API for
+[saving projects](features/projects.md). The screens that use it are next, so `storage/` does not exist
+yet. Each feature has its own document in
 [features/](features/README.md).
 
 ## Purpose

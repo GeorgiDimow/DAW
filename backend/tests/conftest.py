@@ -32,10 +32,11 @@ def database(tmp_path_factory):
 def client(database):
     from app.db import get_engine
     from app.main import app
-    from app.models import User
+    from app.models import Project, User
 
     with TestClient(app) as test_client:
         yield test_client
     with Session(get_engine()) as session:
+        session.execute(delete(Project))
         session.execute(delete(User))
         session.commit()

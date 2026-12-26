@@ -16,13 +16,13 @@ flowchart LR
     B[Browser] -->|HTTPS| CF[Cloudflare proxy]
     CF -->|"HTTPS :443, Cloudflare IPs only"| T[Traefik websecure]
     T -->|/| FE[daw-frontend]
-    T -->|/auth| BE[daw-backend]
+    T -->|"/auth, /api"| BE[daw-backend]
     BE --> PG[(Postgres)]
 ```
 
 The DNS record for `daw.georgidimow.com` is proxied, so it resolves to Cloudflare, not to the VM.
 Cloudflare ends the visitor's HTTPS connection and opens a second one to the VM on port 443.
-Traefik serves the frontend and sends `/auth` to the backend, the same single-origin layout as on
+Traefik serves the frontend and sends `/auth` and `/api` to the backend, the same single-origin layout as on
 minikube, so the browser needs no CORS.
 
 Plain HTTP is redirected to HTTPS by Cloudflare (`always_use_https`), not by Traefik. Port 80 on the

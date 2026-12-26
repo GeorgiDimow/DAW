@@ -1,6 +1,6 @@
 # Saving projects
 
-**Status:** planned
+**Status:** in progress. The API is built, the screens are not.
 
 Lets a user save a beat, find it again and continue. It is built in two pull requests: first the API
 under `/api`, then the screens that use it. This document covers both, because they have to agree.
@@ -91,6 +91,8 @@ POST, PUT and GET of one project return the same thing:
 Each project has a `revision` that goes up by one with every save. A save sends the revision it started
 from, and the database updates the row only if that is still the current one. The check and the update
 are one SQL statement, so of two saves at the same moment only one can win. The other gets a 409.
+Creating a project locks the user's row for a moment, so simultaneous requests cannot pass the limit of
+50 together.
 
 If the user chooses to keep their version, the studio fetches the current revision and saves again.
 
@@ -110,11 +112,15 @@ If the user chooses to keep their version, the studio fetches the current revisi
 The backend checks a project against the format of version 1:
 
 - `schemaVersion` is 1, and the tempo is a whole number from 60 to 200.
-- There are 1 to 16 tracks. Each has exactly 16 steps and a volume from -40 to 0 dB.
-- IDs have up to 32 characters, and names up to 50.
+- There are 1 to 16 tracks, each with its own ID. Each has exactly 16 steps and a volume from -40 to 0 dB.
+- IDs have up to 32 letters, digits, `-` or `_`. Track names have up to 50 characters.
+- Names are not empty and have no control characters, which Postgres cannot always store.
 - There are no unknown fields. Ignoring them would silently drop part of a user's work.
 - `instrument` can be any short ID. The list of sounds belongs to the browser, so a new sound needs no
   backend change.
+
+An error names the field and the problem, but does not repeat what was sent. Repeating it could send a
+password back, and crashes for values that JSON cannot express. This applies to the whole API.
 
 A change to the format gets a new `schemaVersion`. The backend must accept the new version before any
 browser sends it, and keep accepting the old one.
@@ -211,4 +217,13 @@ on the newer image, where it has nothing left to do. The same pull request updat
 
 ## Decisions that changed
 
-Nothing is built yet.
+**The API.** Every decision above was built as planned. The code was compared with them before the pull
+request, and testing added these details:
+
+| Planned | Built | Why |
+| --- | --- | --- |
+| Invalid projects get FastAPI's standard error | Errors no longer repeat what was sent | The standard error crashed with a 500 for a volume that is not a number and for broken Unicode. It also sent a refused password back when registering |
+| Not mentioned | Two tracks cannot have the same ID | The studio finds a track by its ID, so an edit would change both |
+| Not mentioned | Creating a project locks the user's row | Without it, simultaneous requests could pass the limit of 50 |
+
+**The screens** are not built yet.

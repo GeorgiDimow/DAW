@@ -26,6 +26,13 @@ spec:
                 name: daw-backend
                 port:
                   name: http
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: daw-backend
+                port:
+                  name: http
           - path: /
             pathType: Prefix
             backend:
