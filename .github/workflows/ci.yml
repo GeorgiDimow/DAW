@@ -17,8 +17,8 @@ concurrency:
 # Actions are pinned to commit hashes because tags can be moved to point at other code.
 jobs:
   # A pull request that only changes documentation has nothing to build, test or scan, so it
-  # skips those jobs. This is the same set of files release.yml ignores. Anything else, and
-  # every run that is not a pull request (a release), runs all of them.
+  # skips those jobs. Anything else, and every run that is not a pull request (a release), runs
+  # all of them. release.yml also ignores deploy/ and infra/, but those are still checked here.
   changes:
     name: Changes
     runs-on: ubuntu-24.04
