@@ -159,6 +159,10 @@ Argo CD then blocks the whole sync. We tried this with a test migration, and it 
 From now on a rollback therefore changes only the backend and frontend images. The migration job stays
 on the newer image, where it has nothing left to do. The same pull request updates the runbook.
 
+The new steps were tried on dev on 26 December 2026, from `e32b830` back to `75f6463`. Argo CD synced
+without errors, the migration job changed nothing, and logging in worked on the older release. The
+`projects` table stayed in place.
+
 ## Decisions
 
 | Decision | Why | Considered instead |
